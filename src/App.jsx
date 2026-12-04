@@ -431,6 +431,13 @@ export default function App() {
     setSpread(clamped);
   };
 
+  // Reset prevSpread after the 850ms flip animation so resting z-index takes over
+  useEffect(() => {
+    if (prevSpread === spread) return;
+    const timer = setTimeout(() => setPrevSpread(spread), 850);
+    return () => clearTimeout(timer);
+  }, [spread, prevSpread]);
+
   // Interactive Lab & UI States
   const [remitFilter, setRemitFilter] = useState('ALL');
   const [selectedDenial, setSelectedDenial] = useState(DENIAL_CODES[0]);
@@ -1469,8 +1476,8 @@ export default function App() {
                 spread < prevSpread && idx >= spread && idx < prevSpread;
 
               let zIndex = isFlipped ? idx + 1 : SHEETS.length - idx;
-              if (isFlippingForward) zIndex = 30 + (SHEETS.length - idx);
-              if (isFlippingBackward) zIndex = 30 + idx;
+              if (isFlippingForward) zIndex = 30 + idx;
+              if (isFlippingBackward) zIndex = 30 + (SHEETS.length - idx);
 
               const isFrontInteractive = idx === spread;
               const isBackInteractive = idx === spread - 1;
