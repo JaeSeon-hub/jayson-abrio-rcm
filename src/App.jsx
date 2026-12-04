@@ -381,7 +381,7 @@ const TIME_SLOTS_BY_TZ = {
 function DossierPage({ pageNum, sectionLabel, side = 'right', children }) {
   return (
     <div
-      className={`relative w-full h-full bg-[#0E1C30] text-[#F4F1EA] flex flex-col justify-between p-6 sm:p-7 overflow-hidden ${
+      className={`relative w-full h-full bg-[#0E1C30] text-[#F4F1EA] flex flex-col justify-between p-6 sm:p-7 xl:p-8 overflow-hidden ${
         side === 'left'
           ? 'rounded-l-2xl border-r border-[#27446E]/80'
           : 'rounded-r-2xl border-l border-[#27446E]/80'
@@ -403,14 +403,16 @@ function DossierPage({ pageNum, sectionLabel, side = 'right', children }) {
       </div>
 
       {/* Scrollable Inner Content */}
-      <div className="flex-1 overflow-y-auto page-scroll pr-1.5 relative z-10">
+      <div className="flex-1 overflow-y-auto page-scroll pr-1.5 relative z-10 flex flex-col">
         {children}
       </div>
 
       {/* Footer Page Folio */}
       <div className="flex items-center justify-between pt-2.5 mt-3 border-t border-[#27446E]/60 text-[10px] font-mono text-[#9AA6B8] shrink-0">
         <span>HIPAA &amp; BAA COMPLIANT</span>
-        <span className="text-[#DFB874] font-bold">PAGE {String(pageNum).padStart(2, '0')} / 16</span>
+        <span className="text-[#DFB874] font-bold">
+          PAGE {String(pageNum).padStart(2, '0')} / 16
+        </span>
       </div>
     </div>
   );
@@ -419,7 +421,15 @@ function DossierPage({ pageNum, sectionLabel, side = 'right', children }) {
 export default function App() {
   // Spread 0 = Closed Front Cover; Spreads 1..8 = Pages 1-2 through 15-16
   const [spread, setSpread] = useState(0);
+  const [prevSpread, setPrevSpread] = useState(0);
   const [mobilePage, setMobilePage] = useState(0); // 0 = Cover, 1..16 = Pages
+
+  const goToSpread = (next) => {
+    const clamped = Math.max(0, Math.min(8, next));
+    if (clamped === spread) return;
+    setPrevSpread(spread);
+    setSpread(clamped);
+  };
 
   // Interactive Lab & UI States
   const [remitFilter, setRemitFilter] = useState('ALL');
@@ -444,12 +454,12 @@ export default function App() {
     const onKeyDown = (e) => {
       if (bookingOpen || resumeOpen) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
-      if (e.key === 'ArrowRight') setSpread((s) => Math.min(8, s + 1));
-      if (e.key === 'ArrowLeft') setSpread((s) => Math.max(0, s - 1));
+      if (e.key === 'ArrowRight') goToSpread(spread + 1);
+      if (e.key === 'ArrowLeft') goToSpread(spread - 1);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [bookingOpen, resumeOpen]);
+  }, [bookingOpen, resumeOpen, spread]);
 
   const copyText = (value, key) => {
     navigator.clipboard.writeText(value);
@@ -502,8 +512,11 @@ export default function App() {
   // ==========================================================================
   const FrontCover = (
     <div
-      onClick={() => setSpread(1)}
-      className="relative w-full h-full rounded-r-2xl bg-gradient-to-br from-[#132542] via-[#0B1626] to-[#070E1A] border-2 border-[#B58A45]/70 p-8 sm:p-10 flex flex-col justify-between cursor-pointer group overflow-hidden shadow-2xl"
+      onClick={() => {
+        goToSpread(1);
+        setMobilePage(1);
+      }}
+      className="relative w-full h-full rounded-r-2xl bg-gradient-to-br from-[#132542] via-[#0B1626] to-[#070E1A] border-2 border-[#B58A45]/70 p-8 sm:p-10 xl:p-12 flex flex-col justify-between cursor-pointer group overflow-hidden shadow-2xl"
     >
       {/* Left Hardcover Spine Groove */}
       <div className="absolute inset-y-0 left-0 w-7 bg-gradient-to-r from-black/60 via-[#B58A45]/20 to-transparent border-r border-[#B58A45]/30" />
@@ -525,22 +538,22 @@ export default function App() {
           <div className="text-xs font-mono uppercase tracking-[0.25em] text-[#DFB874]">
             US HEALTHCARE RCM OPERATIONS
           </div>
-          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#F4F1EA] mt-2 leading-[1.05]">
+          <h1 className="text-4xl sm:text-5xl xl:text-6xl font-extrabold tracking-tight text-[#F4F1EA] mt-2 leading-[1.05]">
             Jayson <span className="font-serif italic font-normal text-[#DFB874]">Abrio</span>
           </h1>
-          <p className="text-sm text-[#C5C9D3] mt-3 max-w-sm leading-relaxed">
+          <p className="text-sm xl:text-base text-[#C5C9D3] mt-3 max-w-md leading-relaxed">
             RCM Subject Matter Expert (SME), Claims Team Leader &amp; Medical Virtual Assistant —
             7+ Years US Provider Operations &amp; 90% Commercial Payer Fluency.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 max-w-sm pt-2">
-          <div className="p-3 rounded-xl bg-[#0E1C30]/90 border border-[#27446E]">
-            <div className="text-lg font-extrabold text-[#DFB874]">99.2%</div>
+        <div className="grid grid-cols-2 gap-3 max-w-sm pt-2">
+          <div className="p-3.5 rounded-xl bg-[#0E1C30]/90 border border-[#27446E]">
+            <div className="text-xl font-extrabold text-[#DFB874]">99.2%</div>
             <div className="text-[10px] font-mono text-[#9AA6B8]">CLEAN CLAIM RATE</div>
           </div>
-          <div className="p-3 rounded-xl bg-[#0E1C30]/90 border border-[#27446E]">
-            <div className="text-lg font-extrabold text-[#F4F1EA]">Since 2014</div>
+          <div className="p-3.5 rounded-xl bg-[#0E1C30]/90 border border-[#27446E]">
+            <div className="text-xl font-extrabold text-[#F4F1EA]">Since 2014</div>
             <div className="text-[10px] font-mono text-[#9AA6B8]">12+ YRS BPO TENURE</div>
           </div>
         </div>
@@ -548,7 +561,7 @@ export default function App() {
 
       <div className="relative z-10 pl-4 flex items-center justify-between pt-4 border-t border-[#27446E]/80">
         <span className="text-xs font-mono text-[#9AA6B8]">EST / PST ALIGNED</span>
-        <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#B58A45] group-hover:bg-[#C89B52] text-[#0B1626] font-bold text-xs transition shadow-lg">
+        <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#B58A45] group-hover:bg-[#C89B52] text-[#0B1626] font-bold text-xs transition shadow-lg">
           <span>Open Dossier</span>
           <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
         </span>
@@ -559,9 +572,9 @@ export default function App() {
   // PAGE 1: Table of Contents
   const Page01 = (
     <DossierPage pageNum={1} sectionLabel="TABLE OF CONTENTS" side="left">
-      <div className="space-y-4">
+      <div className="flex-1 flex flex-col justify-between space-y-4">
         <div>
-          <h2 className="text-2xl font-extrabold text-[#F4F1EA]">
+          <h2 className="text-2xl xl:text-3xl font-extrabold text-[#F4F1EA]">
             Executive <span className="font-serif italic font-normal text-[#DFB874]">Contents</span>
           </h2>
           <p className="text-xs text-[#9AA6B8] mt-1">
@@ -569,18 +582,18 @@ export default function App() {
           </p>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           {TOC_CHAPTERS.map((ch) => (
             <button
               key={ch.label}
               type="button"
               onClick={() => {
-                setSpread(ch.spread);
+                goToSpread(ch.spread);
                 setMobilePage(ch.spread * 2 - 1);
               }}
-              className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#172D4D]/70 hover:bg-[#172D4D] border border-[#27446E] hover:border-[#B58A45] text-left transition cursor-pointer group"
+              className="w-full flex items-center justify-between px-4 py-2.5 xl:py-3 rounded-xl bg-[#172D4D]/70 hover:bg-[#172D4D] border border-[#27446E] hover:border-[#B58A45] text-left transition cursor-pointer group"
             >
-              <span className="text-xs font-semibold text-[#F4F1EA] group-hover:text-[#DFB874] transition">
+              <span className="text-xs xl:text-sm font-semibold text-[#F4F1EA] group-hover:text-[#DFB874] transition">
                 {ch.label}
               </span>
               <span className="text-[10px] font-mono text-[#DFB874] shrink-0">
@@ -615,81 +628,65 @@ export default function App() {
     </DossierPage>
   );
 
-  // PAGE 2: Executive Profile & KPIs
+  // PAGE 2: Full-Page Executive Portrait & Core KPIs
   const Page02 = (
     <DossierPage pageNum={2} sectionLabel="01 / EXECUTIVE PROFILE" side="right">
-      <div className="space-y-4">
-        <div className="flex items-center gap-4">
-          <div className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-[#B58A45] bg-[#0B1626] shrink-0">
-            <img
-              src="/Confident Corporate Portrait in Black Suit.png"
-              alt="Jayson Abrio"
-              className="w-full h-full object-cover object-top"
-            />
-          </div>
+      <div className="relative flex-1 min-h-[450px] rounded-xl overflow-hidden bg-gradient-to-b from-[#172D4D] via-[#0E1C30] to-[#0B1626] border border-[#27446E] flex flex-col justify-end">
+        {/* Full Corporate Portrait */}
+        <img
+          src="/Confident Corporate Portrait in Black Suit.png"
+          alt="Jayson Abrio — Healthcare RCM Operations Specialist & Medical VA"
+          className="absolute inset-0 w-full h-full object-contain object-top pt-2 mix-blend-lighten opacity-95 pointer-events-none select-none"
+        />
+
+        {/* Smooth Bottom Navy Fade for Crisp Readability */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-[#0B1626] via-[#0B1626]/92 to-transparent" />
+
+        {/* Executive Overlay Content */}
+        <div className="relative z-10 p-4 xl:p-5 space-y-3">
           <div>
-            <div className="text-[10px] font-mono uppercase tracking-widest text-[#DFB874]">
-              RCM SME • TEAM LEADER • MEDICAL VA
+            <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#DFB874]">
+              RCM SME • CLAIMS TEAM LEADER • MEDICAL VA
             </div>
-            <h2 className="text-xl font-extrabold text-[#F4F1EA] leading-tight">
-              Optimizing US Revenue Cycles That Perform.
+            <h2 className="text-xl xl:text-2xl font-extrabold text-[#F4F1EA] leading-tight mt-0.5">
+              Jayson <span className="font-serif italic font-normal text-[#DFB874]">Abrio</span>
             </h2>
+            <p className="text-[11px] xl:text-xs text-[#C5C9D3] leading-relaxed mt-1">
+              BPO veteran since <strong className="text-[#DFB874]">2014</strong> with{' '}
+              <strong className="text-[#F4F1EA]">7+ years</strong> on the US Healthcare Provider
+              side—leading <strong className="text-[#DFB874]">10 Claims specialists</strong> across
+              90% of US commercial payers.
+            </p>
           </div>
-        </div>
 
-        <p className="text-xs sm:text-[13px] text-[#C5C9D3] leading-relaxed">
-          I’m <strong className="text-[#F4F1EA]">Jayson Abrio</strong>—a seasoned BPO professional
-          since <strong className="text-[#DFB874]">2014</strong> with{' '}
-          <strong className="text-[#DFB874]">7+ solid years</strong> on the US Healthcare Provider
-          side. Having served as an{' '}
-          <strong className="text-[#F4F1EA]">RCM Subject Matter Expert (SME) &amp; Team Leader</strong>{' '}
-          managing <strong className="text-[#DFB874]">10 Claims specialists</strong>, I deliver
-          end-to-end ownership across Claims, Eligibility, Prior Auths, EOB/ERA/EDI 835 Cash
-          Posting, and Multi-Payer Virtual Card Posting on Stripe.
-        </p>
-
-        <div className="grid grid-cols-2 gap-2.5">
-          {[
-            { v: 'Since 2014', l: '12+ Yrs BPO Tenure' },
-            { v: '7+ Yrs', l: 'US Healthcare Provider' },
-            { v: '10 Experts', l: 'Claims Team Led' },
-            { v: '90%', l: 'US Payers Covered' },
-          ].map((k) => (
-            <div
-              key={k.l}
-              className="p-3 rounded-xl bg-[#172D4D] border border-[#27446E]"
-            >
-              <div className="text-lg font-extrabold text-[#DFB874]">{k.v}</div>
-              <div className="text-[10px] font-mono text-[#C5C9D3]">{k.l}</div>
-            </div>
-          ))}
-        </div>
-
-        <div className="pt-1">
-          <div className="text-[10px] font-mono uppercase tracking-wider text-[#9AA6B8] mb-2">
-            CORE PAYER &amp; REMITTANCE PORTALS
-          </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="grid grid-cols-4 gap-2">
             {[
-              'Availity',
-              'UHC',
-              'Evernorth',
-              'BCBS of CA',
-              'NaviNet',
-              'Zelis',
-              'Payspan',
-              'Optum Pay',
-              'Stripe VCC',
-              'Echo Health',
-              'InstaMed',
-            ].map((p) => (
-              <span
-                key={p}
-                className="px-2 py-0.5 rounded bg-[#0B1626] border border-[#27446E] text-[10px] font-mono text-[#DFB874]"
+              { v: '2014', l: 'BPO Start' },
+              { v: '7+ Yrs', l: 'US RCM' },
+              { v: '10', l: 'Team Led' },
+              { v: '90%', l: 'US Payers' },
+            ].map((k) => (
+              <div
+                key={k.l}
+                className="p-2 rounded-lg bg-[#172D4D]/90 border border-[#B58A45]/40 text-center"
               >
-                {p}
-              </span>
+                <div className="text-xs xl:text-sm font-extrabold text-[#DFB874]">{k.v}</div>
+                <div className="text-[9px] font-mono text-[#C5C9D3]">{k.l}</div>
+              </div>
             ))}
+          </div>
+
+          <div className="flex flex-wrap gap-1 pt-0.5">
+            {['Availity', 'UHC', 'Evernorth', 'BCBS CA', 'Zelis', 'Optum Pay', 'Stripe VCC'].map(
+              (p) => (
+                <span
+                  key={p}
+                  className="px-2 py-0.5 rounded bg-[#0B1626]/90 border border-[#27446E] text-[9px] font-mono text-[#DFB874]"
+                >
+                  {p}
+                </span>
+              )
+            )}
           </div>
         </div>
       </div>
@@ -710,26 +707,26 @@ export default function App() {
               <span className="text-xs font-mono font-bold text-[#DFB874]">{lob.metric}</span>
             </div>
             <div>
-              <h2 className="text-xl font-extrabold text-[#F4F1EA]">{lob.title}</h2>
+              <h2 className="text-xl xl:text-2xl font-extrabold text-[#F4F1EA]">{lob.title}</h2>
               <p className="text-[11px] font-mono text-[#9AA6B8] mt-1">{lob.tagline}</p>
             </div>
-            <p className="text-xs sm:text-[13px] text-[#C5C9D3] leading-relaxed">{lob.summary}</p>
-            <div className="space-y-2 pt-1">
+            <p className="text-xs xl:text-sm text-[#C5C9D3] leading-relaxed">{lob.summary}</p>
+            <div className="space-y-2.5 pt-1">
               <div className="text-[10px] font-mono uppercase tracking-wider text-[#DFB874]">
                 KEY OPERATIONAL DELIVERABLES
               </div>
               {lob.deliverables.map((d, i) => (
-                <div key={i} className="flex items-start gap-2 text-xs text-[#F4F1EA]/90">
+                <div key={i} className="flex items-start gap-2 text-xs xl:text-[13px] text-[#F4F1EA]/90">
                   <CheckCircle2 className="w-3.5 h-3.5 text-[#DFB874] shrink-0 mt-0.5" />
                   <span>{d}</span>
                 </div>
               ))}
             </div>
-            <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#27446E]">
+            <div className="flex flex-wrap gap-1.5 pt-3 border-t border-[#27446E]">
               {lob.portals.map((p) => (
                 <span
                   key={p}
-                  className="px-2 py-0.5 rounded bg-[#0B1626] border border-[#27446E] text-[10px] font-mono text-[#C5C9D3]"
+                  className="px-2.5 py-0.5 rounded bg-[#0B1626] border border-[#27446E] text-[10px] font-mono text-[#C5C9D3]"
                 >
                   {p}
                 </span>
@@ -748,7 +745,7 @@ export default function App() {
         {[HEALTHCARE_LOBS[1], HEALTHCARE_LOBS[2]].map((lob) => (
           <div
             key={lob.id}
-            className="p-4 rounded-xl bg-[#172D4D]/85 border border-[#27446E] space-y-2.5"
+            className="p-4 xl:p-5 rounded-xl bg-[#172D4D]/85 border border-[#27446E] space-y-2.5"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="px-2 py-0.5 rounded bg-[#0B1626] border border-[#B58A45]/50 text-[10px] font-mono text-[#DFB874]">
@@ -756,11 +753,11 @@ export default function App() {
               </span>
               <span className="text-[11px] font-mono font-bold text-[#DFB874]">{lob.metric}</span>
             </div>
-            <h3 className="text-sm font-extrabold text-[#F4F1EA]">{lob.title}</h3>
+            <h3 className="text-sm xl:text-base font-extrabold text-[#F4F1EA]">{lob.title}</h3>
             <ul className="space-y-1.5">
               {lob.deliverables.slice(0, 3).map((d, i) => (
-                <li key={i} className="flex items-start gap-2 text-[11px] text-[#C5C9D3]">
-                  <CheckCircle2 className="w-3 h-3 text-[#DFB874] shrink-0 mt-0.5" />
+                <li key={i} className="flex items-start gap-2 text-[11px] xl:text-xs text-[#C5C9D3]">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#DFB874] shrink-0 mt-0.5" />
                   <span>{d}</span>
                 </li>
               ))}
@@ -785,23 +782,23 @@ export default function App() {
               <span className="text-xs font-mono font-bold text-[#DFB874]">{lob.metric}</span>
             </div>
             <div>
-              <h2 className="text-xl font-extrabold text-[#F4F1EA]">{lob.title}</h2>
+              <h2 className="text-xl xl:text-2xl font-extrabold text-[#F4F1EA]">{lob.title}</h2>
               <p className="text-[11px] font-mono text-[#9AA6B8] mt-1">{lob.tagline}</p>
             </div>
-            <p className="text-xs sm:text-[13px] text-[#C5C9D3] leading-relaxed">{lob.summary}</p>
-            <div className="space-y-2 pt-1">
+            <p className="text-xs xl:text-sm text-[#C5C9D3] leading-relaxed">{lob.summary}</p>
+            <div className="space-y-2.5 pt-1">
               {lob.deliverables.map((d, i) => (
-                <div key={i} className="flex items-start gap-2 text-xs text-[#F4F1EA]/90">
+                <div key={i} className="flex items-start gap-2 text-xs xl:text-[13px] text-[#F4F1EA]/90">
                   <CheckCircle2 className="w-3.5 h-3.5 text-[#DFB874] shrink-0 mt-0.5" />
                   <span>{d}</span>
                 </div>
               ))}
             </div>
-            <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#27446E]">
+            <div className="flex flex-wrap gap-1.5 pt-3 border-t border-[#27446E]">
               {lob.portals.map((p) => (
                 <span
                   key={p}
-                  className="px-2 py-0.5 rounded bg-[#0B1626] border border-[#27446E] text-[10px] font-mono text-[#DFB874]"
+                  className="px-2.5 py-0.5 rounded bg-[#0B1626] border border-[#27446E] text-[10px] font-mono text-[#DFB874]"
                 >
                   {p}
                 </span>
@@ -827,23 +824,23 @@ export default function App() {
               <span className="text-xs font-mono font-bold text-[#DFB874]">{lob.metric}</span>
             </div>
             <div>
-              <h2 className="text-xl font-extrabold text-[#F4F1EA]">{lob.title}</h2>
+              <h2 className="text-xl xl:text-2xl font-extrabold text-[#F4F1EA]">{lob.title}</h2>
               <p className="text-[11px] font-mono text-[#9AA6B8] mt-1">{lob.tagline}</p>
             </div>
-            <p className="text-xs sm:text-[13px] text-[#C5C9D3] leading-relaxed">{lob.summary}</p>
-            <div className="space-y-2 pt-1">
+            <p className="text-xs xl:text-sm text-[#C5C9D3] leading-relaxed">{lob.summary}</p>
+            <div className="space-y-2.5 pt-1">
               {lob.deliverables.map((d, i) => (
-                <div key={i} className="flex items-start gap-2 text-xs text-[#F4F1EA]/90">
+                <div key={i} className="flex items-start gap-2 text-xs xl:text-[13px] text-[#F4F1EA]/90">
                   <CheckCircle2 className="w-3.5 h-3.5 text-[#DFB874] shrink-0 mt-0.5" />
                   <span>{d}</span>
                 </div>
               ))}
             </div>
-            <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#27446E]">
+            <div className="flex flex-wrap gap-1.5 pt-3 border-t border-[#27446E]">
               {lob.portals.map((p) => (
                 <span
                   key={p}
-                  className="px-2 py-0.5 rounded bg-[#0B1626] border border-[#27446E] text-[10px] font-mono text-[#DFB874]"
+                  className="px-2.5 py-0.5 rounded bg-[#0B1626] border border-[#27446E] text-[10px] font-mono text-[#DFB874]"
                 >
                   {p}
                 </span>
@@ -859,14 +856,14 @@ export default function App() {
   const Page07 = (
     <DossierPage pageNum={7} sectionLabel="04 / PROVEN REVENUE IMPACT" side="left">
       <div className="space-y-3">
-        <h2 className="text-lg font-extrabold text-[#F4F1EA]">
+        <h2 className="text-lg xl:text-xl font-extrabold text-[#F4F1EA]">
           Quantified RCM Benchmarks &amp; Wins
         </h2>
         <div className="grid grid-cols-1 gap-2.5">
           {CASE_STUDIES.map((cs) => (
             <div
               key={cs.title}
-              className="p-3 rounded-xl bg-[#172D4D]/85 border border-[#27446E] space-y-1"
+              className="p-3.5 rounded-xl bg-[#172D4D]/85 border border-[#27446E] space-y-1"
             >
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono text-[#9AA6B8]">{cs.tag}</span>
@@ -875,8 +872,8 @@ export default function App() {
                   {cs.metric}
                 </span>
               </div>
-              <div className="text-xs font-bold text-[#F4F1EA]">{cs.title}</div>
-              <p className="text-[11px] text-[#C5C9D3] leading-snug">{cs.detail}</p>
+              <div className="text-xs xl:text-sm font-bold text-[#F4F1EA]">{cs.title}</div>
+              <p className="text-[11px] xl:text-xs text-[#C5C9D3] leading-snug">{cs.detail}</p>
             </div>
           ))}
         </div>
@@ -888,7 +885,7 @@ export default function App() {
   const Page08 = (
     <DossierPage pageNum={8} sectionLabel="04 / INFRASTRUCTURE STACK" side="right">
       <div className="space-y-3.5">
-        <h2 className="text-lg font-extrabold text-[#F4F1EA]">
+        <h2 className="text-lg xl:text-xl font-extrabold text-[#F4F1EA]">
           EHR, Coding &amp; HIPAA Security Stack
         </h2>
         {SYSTEMS_MATRIX.map((group) => {
@@ -896,17 +893,17 @@ export default function App() {
           return (
             <div
               key={group.category}
-              className="p-3.5 rounded-xl bg-[#172D4D]/80 border border-[#27446E] space-y-2"
+              className="p-4 rounded-xl bg-[#172D4D]/80 border border-[#27446E] space-y-2.5"
             >
               <div className="flex items-center gap-2">
                 <Icon className="w-4 h-4 text-[#DFB874]" />
-                <h3 className="text-xs font-bold text-[#F4F1EA]">{group.category}</h3>
+                <h3 className="text-xs xl:text-sm font-bold text-[#F4F1EA]">{group.category}</h3>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {group.items.map((item) => (
                   <span
                     key={item}
-                    className="px-2 py-0.5 rounded bg-[#0B1626] border border-[#27446E] text-[10px] font-mono text-[#C5C9D3]"
+                    className="px-2.5 py-0.5 rounded bg-[#0B1626] border border-[#27446E] text-[10px] xl:text-[11px] font-mono text-[#C5C9D3]"
                   >
                     {item}
                   </span>
@@ -923,7 +920,7 @@ export default function App() {
   const Page09 = (
     <DossierPage pageNum={9} sectionLabel="05 / LEADERSHIP PEDIGREE" side="left">
       <div className="space-y-4">
-        <h2 className="text-lg font-extrabold text-[#F4F1EA]">
+        <h2 className="text-lg xl:text-xl font-extrabold text-[#F4F1EA]">
           12+ Years in BPO. 7+ Years in US Healthcare RCM.
         </h2>
         <div className="space-y-4 border-l-2 border-[#B58A45]/50 pl-4 ml-1.5">
@@ -932,10 +929,10 @@ export default function App() {
             <div className="text-[10px] font-mono text-[#DFB874]">
               LEADERSHIP • RCM SME &amp; CLAIMS TEAM LEADER
             </div>
-            <h3 className="text-sm font-bold text-[#F4F1EA] mt-0.5">
+            <h3 className="text-sm xl:text-base font-bold text-[#F4F1EA] mt-0.5">
               Leading 10 Claims Specialists &amp; Escalations
             </h3>
-            <p className="text-xs text-[#C5C9D3] mt-1 leading-relaxed">
+            <p className="text-xs xl:text-[13px] text-[#C5C9D3] mt-1 leading-relaxed">
               Supervised daily production queues, coached 10 Claims experts on US commercial payer
               rules, resolved high-dollar escalations, authored SOP playbooks, and maintained 99%+
               QA accuracy.
@@ -946,10 +943,10 @@ export default function App() {
             <div className="text-[10px] font-mono text-[#DFB874]">
               7+ YEARS • US HEALTHCARE PROVIDER OPERATIONS
             </div>
-            <h3 className="text-sm font-bold text-[#F4F1EA] mt-0.5">
+            <h3 className="text-sm xl:text-base font-bold text-[#F4F1EA] mt-0.5">
               End-to-End Revenue Cycle Mastery (90% Payers)
             </h3>
-            <p className="text-xs text-[#C5C9D3] mt-1 leading-relaxed">
+            <p className="text-xs xl:text-[13px] text-[#C5C9D3] mt-1 leading-relaxed">
               Hands-on execution across Eligibility, Prior Auths, Claims Submission, Denial Appeals,
               EOB/ERA/EDI 835 Cash Posting, and Multi-Payer Virtual Card reconciliation on Stripe.
             </p>
@@ -959,10 +956,10 @@ export default function App() {
             <div className="text-[10px] font-mono text-[#9AA6B8]">
               2014 – PRESENT • BPO INDUSTRY FOUNDATION
             </div>
-            <h3 className="text-sm font-bold text-[#F4F1EA] mt-0.5">
+            <h3 className="text-sm xl:text-base font-bold text-[#F4F1EA] mt-0.5">
               Multi-Account Operations &amp; US Client Alignment
             </h3>
-            <p className="text-xs text-[#C5C9D3] mt-1 leading-relaxed">
+            <p className="text-xs xl:text-[13px] text-[#C5C9D3] mt-1 leading-relaxed">
               Over a decade of US-shift operational reliability, KPI reporting, and cross-functional
               teamwork supporting American clinics and billing groups.
             </p>
@@ -976,14 +973,14 @@ export default function App() {
   const Page10 = (
     <DossierPage pageNum={10} sectionLabel="05 / OPERATIONAL TOOLKIT" side="right">
       <div className="space-y-4">
-        <h2 className="text-lg font-extrabold text-[#F4F1EA]">
+        <h2 className="text-lg xl:text-xl font-extrabold text-[#F4F1EA]">
           All Your RCM &amp; Medical VA Needs
         </h2>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {SKILL_PILLS.map((skill, idx) => (
             <span
               key={skill}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-medium border ${
+              className={`px-3 py-1 rounded-full text-[11px] xl:text-xs font-medium border ${
                 idx % 3 === 0
                   ? 'bg-[#B58A45]/20 border-[#B58A45]/60 text-[#DFB874]'
                   : 'bg-[#172D4D] border-[#27446E] text-[#F4F1EA]'
@@ -994,21 +991,21 @@ export default function App() {
           ))}
         </div>
 
-        <div className="space-y-2.5 pt-2">
-          <div className="p-3.5 rounded-xl bg-[#0B1626] border border-[#27446E]">
+        <div className="space-y-3 pt-2">
+          <div className="p-4 rounded-xl bg-[#0B1626] border border-[#27446E]">
             <div className="text-[10px] font-mono text-[#DFB874] mb-1">
               ELIGIBILITY, AUTH &amp; CLAIMS PORTALS
             </div>
-            <p className="text-xs text-[#C5C9D3] leading-relaxed">
+            <p className="text-xs xl:text-[13px] text-[#C5C9D3] leading-relaxed">
               Availity • UnitedHealthcare (UHC) • Evernorth • Blue Shield / BCBS of California •
               NaviNet • Multi-Payer Commercial Portals
             </p>
           </div>
-          <div className="p-3.5 rounded-xl bg-[#0B1626] border border-[#27446E]">
+          <div className="p-4 rounded-xl bg-[#0B1626] border border-[#27446E]">
             <div className="text-[10px] font-mono text-[#DFB874] mb-1">
               CASH POSTING, ERA &amp; VCC PLATFORMS
             </div>
-            <p className="text-xs text-[#C5C9D3] leading-relaxed">
+            <p className="text-xs xl:text-[13px] text-[#C5C9D3] leading-relaxed">
               Zelis • Payspan • Optum Pay • Stripe Virtual Cards • UHC Portal • Echo Health Provider
               Portal • InstaMed • EDI 835 / EOB
             </p>
@@ -1021,9 +1018,9 @@ export default function App() {
   // PAGE 11: Interactive Lab Part 1 — Remittance & Stripe VCC
   const Page11 = (
     <DossierPage pageNum={11} sectionLabel="06 / LIVE WORKFLOW LAB (1/2)" side="left">
-      <div className="space-y-3">
+      <div className="space-y-3.5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-extrabold text-[#F4F1EA]">
+          <h2 className="text-base xl:text-lg font-extrabold text-[#F4F1EA]">
             Remittance &amp; Stripe VCC Ledger
           </h2>
           <span className="text-[10px] font-mono text-emerald-400">Variance: $0.00</span>
@@ -1051,11 +1048,11 @@ export default function App() {
           ))}
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {filteredBatches.map((row) => (
             <div
               key={row.id}
-              className="p-2.5 rounded-xl bg-[#0B1626] border border-[#27446E] text-[11px] space-y-1"
+              className="p-3 rounded-xl bg-[#0B1626] border border-[#27446E] text-xs space-y-1"
             >
               <div className="flex items-center justify-between">
                 <span className="font-mono font-bold text-[#DFB874]">{row.id}</span>
@@ -1064,8 +1061,10 @@ export default function App() {
                 </span>
               </div>
               <div className="font-semibold text-[#F4F1EA]">{row.payer}</div>
-              <div className="flex items-center justify-between text-[10px] font-mono text-[#9AA6B8]">
-                <span>Paid: <strong className="text-[#F4F1EA]">{row.paid}</strong></span>
+              <div className="flex items-center justify-between text-[10px] xl:text-[11px] font-mono text-[#9AA6B8]">
+                <span>
+                  Paid: <strong className="text-[#F4F1EA]">{row.paid}</strong>
+                </span>
                 <span>{row.adj}</span>
               </div>
             </div>
@@ -1078,17 +1077,17 @@ export default function App() {
   // PAGE 12: Interactive Lab Part 2 — CARC Denial Resolution Engine
   const Page12 = (
     <DossierPage pageNum={12} sectionLabel="06 / LIVE WORKFLOW LAB (2/2)" side="right">
-      <div className="space-y-3">
-        <h2 className="text-base font-extrabold text-[#F4F1EA]">
+      <div className="space-y-3.5">
+        <h2 className="text-base xl:text-lg font-extrabold text-[#F4F1EA]">
           CARC Denial Resolution Engine
         </h2>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-2 gap-2">
           {DENIAL_CODES.map((item) => (
             <button
               key={item.code}
               type="button"
               onClick={() => setSelectedDenial(item)}
-              className={`p-2 rounded-xl border text-left transition cursor-pointer ${
+              className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
                 selectedDenial.code === item.code
                   ? 'bg-[#172D4D] border-[#B58A45]'
                   : 'bg-[#0B1626] border-[#27446E] hover:border-[#B58A45]/50'
@@ -1100,21 +1099,23 @@ export default function App() {
           ))}
         </div>
 
-        <div className="p-3.5 rounded-xl bg-[#172D4D]/90 border border-[#B58A45]/50 space-y-2.5">
-          <div className="text-xs font-bold text-[#F4F1EA]">
+        <div className="p-4 rounded-xl bg-[#172D4D]/90 border border-[#B58A45]/50 space-y-3">
+          <div className="text-xs xl:text-sm font-bold text-[#F4F1EA]">
             {selectedDenial.code} — {selectedDenial.label}
           </div>
-          <div className="p-2.5 rounded-lg bg-[#0B1626] border border-[#27446E]">
-            <div className="text-[9px] font-mono uppercase text-[#9AA6B8]">ROOT-CAUSE DIAGNOSIS</div>
-            <p className="text-[11px] text-[#C5C9D3] mt-1 leading-relaxed">
+          <div className="p-3 rounded-lg bg-[#0B1626] border border-[#27446E]">
+            <div className="text-[9px] font-mono uppercase text-[#9AA6B8]">
+              ROOT-CAUSE DIAGNOSIS
+            </div>
+            <p className="text-[11px] xl:text-xs text-[#C5C9D3] mt-1 leading-relaxed">
               {selectedDenial.rootCause}
             </p>
           </div>
-          <div className="p-2.5 rounded-lg bg-[#B58A45]/15 border border-[#B58A45]/40">
+          <div className="p-3 rounded-lg bg-[#B58A45]/15 border border-[#B58A45]/40">
             <div className="text-[9px] font-mono uppercase text-[#DFB874]">
               SME REBILLING &amp; APPEAL PROTOCOL
             </div>
-            <p className="text-[11px] text-[#F4F1EA] mt-1 leading-relaxed">
+            <p className="text-[11px] xl:text-xs text-[#F4F1EA] mt-1 leading-relaxed">
               {selectedDenial.resolution}
             </p>
           </div>
@@ -1126,21 +1127,21 @@ export default function App() {
   // PAGE 13: Flexible VA & RCM Engagement Models
   const Page13 = (
     <DossierPage pageNum={13} sectionLabel="07 / PARTNERSHIP OPTIONS" side="left">
-      <div className="space-y-3">
-        <h2 className="text-lg font-extrabold text-[#F4F1EA]">
+      <div className="space-y-3.5">
+        <h2 className="text-lg xl:text-xl font-extrabold text-[#F4F1EA]">
           Flexible VA &amp; RCM Engagement Models
         </h2>
         {ENGAGEMENT_MODELS.map((m) => (
           <div
             key={m.title}
-            className="p-3 rounded-xl bg-[#172D4D]/85 border border-[#27446E] space-y-1.5"
+            className="p-3.5 rounded-xl bg-[#172D4D]/85 border border-[#27446E] space-y-1.5"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[9px] font-mono text-[#DFB874] font-bold">{m.badge}</span>
               <span className="text-[9px] font-mono text-[#9AA6B8]">{m.schedule}</span>
             </div>
-            <div className="text-xs font-bold text-[#F4F1EA]">{m.title}</div>
-            <p className="text-[11px] text-[#C5C9D3] leading-snug">{m.description}</p>
+            <div className="text-xs xl:text-sm font-bold text-[#F4F1EA]">{m.title}</div>
+            <p className="text-[11px] xl:text-xs text-[#C5C9D3] leading-snug">{m.description}</p>
           </div>
         ))}
       </div>
@@ -1150,11 +1151,11 @@ export default function App() {
   // PAGE 14: The SME Advantage & Leadership Endorsements
   const Page14 = (
     <DossierPage pageNum={14} sectionLabel="07 / THE SME ADVANTAGE" side="right">
-      <div className="space-y-3.5">
-        <h2 className="text-base font-extrabold text-[#F4F1EA]">
+      <div className="space-y-4">
+        <h2 className="text-base xl:text-lg font-extrabold text-[#F4F1EA]">
           RCM Team Leader vs. Generic VA
         </h2>
-        <div className="rounded-xl bg-[#0B1626] border border-[#27446E] divide-y divide-[#27446E] text-[11px]">
+        <div className="rounded-xl bg-[#0B1626] border border-[#27446E] divide-y divide-[#27446E] text-[11px] xl:text-xs">
           {[
             ['US Payers', '90% commercial fluency (Availity, UHC, Evernorth, BCBS)'],
             ['Cash / VCC', 'EDI 835, Zelis, Payspan, Optum Pay & Stripe VCC'],
@@ -1168,16 +1169,18 @@ export default function App() {
           ))}
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <div className="text-[10px] font-mono uppercase text-[#DFB874]">
             LEADERSHIP ENDORSEMENTS
           </div>
           {ENDORSEMENTS.slice(0, 2).map((e) => (
             <div
               key={e.author}
-              className="p-3 rounded-xl bg-[#172D4D]/80 border border-[#27446E] space-y-1.5"
+              className="p-3.5 rounded-xl bg-[#172D4D]/80 border border-[#27446E] space-y-1.5"
             >
-              <p className="text-[11px] italic text-[#C5C9D3] leading-snug">“{e.quote}”</p>
+              <p className="text-[11px] xl:text-xs italic text-[#C5C9D3] leading-snug">
+                “{e.quote}”
+              </p>
               <div className="text-[10px] font-bold text-[#DFB874]">
                 — {e.author}, {e.role}
               </div>
@@ -1191,8 +1194,8 @@ export default function App() {
   // PAGE 15: Direct Contact & Web3Forms Inquiry
   const Page15 = (
     <DossierPage pageNum={15} sectionLabel="08 / DIRECT CONTACT" side="left">
-      <div className="space-y-3">
-        <h2 className="text-base font-extrabold text-[#F4F1EA]">
+      <div className="space-y-3.5">
+        <h2 className="text-base xl:text-lg font-extrabold text-[#F4F1EA]">
           Send a Clinic or Billing Inquiry
         </h2>
 
@@ -1253,7 +1256,7 @@ export default function App() {
                 alert('Network error. Please email abrjayso114114@gmail.com directly.');
               }
             }}
-            className="space-y-2"
+            className="space-y-2.5"
           >
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -1278,7 +1281,7 @@ export default function App() {
             />
             <textarea
               name="message"
-              rows={2}
+              rows={3}
               placeholder="EHR platform, daily volume, or US shift hours..."
               className="w-full px-3 py-2 rounded-lg bg-[#0B1626] border border-[#27446E] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#B58A45]"
             />
@@ -1298,16 +1301,16 @@ export default function App() {
   // PAGE 16: Discovery Call Desk & Executive Sign-Off
   const Page16 = (
     <DossierPage pageNum={16} sectionLabel="08 / DISCOVERY CALL DESK" side="right">
-      <div className="h-full flex flex-col justify-between space-y-4">
+      <div className="flex-1 flex flex-col justify-between space-y-4">
         <div className="space-y-3">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#172D4D] border border-[#B58A45]/50 text-[10px] font-mono text-[#DFB874]">
             <Sparkles className="w-3 h-3" />
             <span>READY TO ONBOARD • EST / PST</span>
           </div>
-          <h2 className="text-2xl font-extrabold text-[#F4F1EA] leading-tight">
+          <h2 className="text-2xl xl:text-3xl font-extrabold text-[#F4F1EA] leading-tight">
             Let’s Streamline Your Clinic’s Revenue Cycle.
           </h2>
-          <p className="text-xs text-[#C5C9D3] leading-relaxed">
+          <p className="text-xs xl:text-sm text-[#C5C9D3] leading-relaxed">
             Book a complimentary 15-minute Zoom discovery call to review your EHR setup, aging AR
             backlog, or daily cash posting workflow.
           </p>
@@ -1338,17 +1341,20 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => setSpread(0)}
+            onClick={() => {
+              goToSpread(0);
+              setMobilePage(0);
+            }}
             className="w-full py-2.5 px-4 rounded-xl bg-[#0B1626] border border-[#27446E] text-[#9AA6B8] hover:text-[#F4F1EA] text-xs font-mono cursor-pointer"
           >
             ↺ Close Dossier Back to Cover
           </button>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-[#0B1626] border border-[#27446E] text-[11px] text-[#9AA6B8]">
+        <div className="p-4 rounded-xl bg-[#0B1626] border border-[#27446E] text-xs text-[#9AA6B8]">
           <div className="font-bold text-[#F4F1EA]">Jayson Abrio</div>
           <div>Co-Founder • VeriClaim RCM Partners</div>
-          <div className="font-mono text-[10px] text-[#DFB874] mt-1">
+          <div className="font-mono text-[11px] text-[#DFB874] mt-1">
             abrjayso114114@gmail.com • +63 992 684 4654
           </div>
         </div>
@@ -1389,7 +1395,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => {
-              setSpread(0);
+              goToSpread(0);
               setMobilePage(0);
             }}
             className="flex items-center gap-2.5 cursor-pointer"
@@ -1440,27 +1446,32 @@ export default function App() {
       {/* =====================================================================
           DESKTOP 3D INTERACTIVE HARDCOVER BOOK (lg and above)
           ===================================================================== */}
-      <main className="hidden lg:flex flex-1 flex-col items-center justify-center py-8 px-6">
-        <div className="book-scene relative w-full max-w-[1060px] h-[610px] flex items-center justify-center">
-          {/* Book Container shifts smoothly from centered cover to full open spread */}
+      <main className="hidden lg:flex flex-1 flex-col items-center justify-center py-5 xl:py-7 px-4">
+        <div className="book-scene relative w-full max-w-[1320px] h-[590px] xl:h-[670px] 2xl:h-[710px] flex items-center justify-center">
+          {/* Responsive Book Container — automatically centers closed or open */}
           <div
-            className="relative w-[520px] h-[600px] transition-transform duration-700 ease-out"
-            style={{
-              transform: spread === 0 ? 'translateX(0px)' : 'translateX(260px)',
-            }}
+            className={`relative w-[490px] h-[580px] xl:w-[600px] xl:h-[660px] 2xl:w-[640px] 2xl:h-[700px] transition-transform duration-700 ease-out ${
+              spread === 0 ? 'translate-x-0' : 'translate-x-1/2'
+            }`}
           >
             {/* Subtle Desk Drop Shadow */}
             <div
-              className="pointer-events-none absolute -bottom-6 inset-x-4 h-10 rounded-full bg-black/70 blur-2xl transition-all duration-700"
-              style={{
-                left: spread === 0 ? '10px' : '-510px',
-                right: '10px',
-              }}
+              className={`pointer-events-none absolute -bottom-6 h-10 rounded-full bg-black/70 blur-2xl transition-all duration-700 ${
+                spread === 0 ? 'left-3 right-3' : '-left-[97%] right-3'
+              }`}
             />
 
             {SHEETS.map((sheet, idx) => {
               const isFlipped = idx < spread;
-              const zIndex = isFlipped ? idx + 1 : SHEETS.length - idx;
+              const isFlippingForward =
+                spread > prevSpread && idx >= prevSpread && idx < spread;
+              const isFlippingBackward =
+                spread < prevSpread && idx >= spread && idx < prevSpread;
+
+              let zIndex = isFlipped ? idx + 1 : SHEETS.length - idx;
+              if (isFlippingForward) zIndex = 30 + (SHEETS.length - idx);
+              if (isFlippingBackward) zIndex = 30 + idx;
+
               const isFrontInteractive = idx === spread;
               const isBackInteractive = idx === spread - 1;
 
@@ -1498,11 +1509,11 @@ export default function App() {
         </div>
 
         {/* DESKTOP BOTTOM CONTROLS & CHAPTER BAR */}
-        <div className="mt-8 flex items-center gap-4">
+        <div className="mt-6 flex items-center gap-4">
           <button
             type="button"
             disabled={spread === 0}
-            onClick={() => setSpread((s) => Math.max(0, s - 1))}
+            onClick={() => goToSpread(spread - 1)}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#172D4D] border border-[#27446E] hover:border-[#B58A45] disabled:opacity-35 text-xs font-semibold text-[#F4F1EA] cursor-pointer disabled:cursor-not-allowed"
           >
             <ChevronLeft className="w-4 h-4 text-[#DFB874]" />
@@ -1514,7 +1525,7 @@ export default function App() {
               <button
                 key={n}
                 type="button"
-                onClick={() => setSpread(n)}
+                onClick={() => goToSpread(n)}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-mono transition cursor-pointer ${
                   spread === n
                     ? 'bg-[#B58A45] text-[#0B1626] font-bold'
@@ -1529,7 +1540,7 @@ export default function App() {
           <button
             type="button"
             disabled={spread === 8}
-            onClick={() => setSpread((s) => Math.min(8, s + 1))}
+            onClick={() => goToSpread(spread + 1)}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#B58A45] hover:bg-[#C89B52] disabled:opacity-35 text-xs font-bold text-[#0B1626] cursor-pointer disabled:cursor-not-allowed"
           >
             Next Page
@@ -1545,7 +1556,7 @@ export default function App() {
           MOBILE & TABLET SINGLE-PAGE READER (< lg)
           ===================================================================== */}
       <main className="lg:hidden flex-1 flex flex-col items-center justify-center p-4">
-        <div className="w-full max-w-md h-[600px] shadow-2xl rounded-2xl overflow-hidden">
+        <div className="w-full max-w-md h-[620px] shadow-2xl rounded-2xl overflow-hidden">
           {ALL_MOBILE_PAGES[mobilePage]}
         </div>
 
