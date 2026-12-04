@@ -53,3 +53,38 @@ body,
 .animate-marquee:hover {
   animation-play-state: paused;
 }
+/* 3D Hardcover Flipbook Utilities */
+.book-scene {
+  perspective: 2400px;
+}
+
+.book-sheet {
+  transform-style: preserve-3d;
+  transform-origin: left center;
+  transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1);
+}
+
+.book-sheet.flipped {
+  transform: rotateY(-180deg);
+}
+
+.book-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.book-face-back {
+  transform: rotateY(180deg);
+}
+
+/* Subtle custom scrollbar inside dossier pages */
+.page-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.page-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.page-scroll::-webkit-scrollbar-thumb {
+  background: rgba(181, 138, 69, 0.35);
+  border-radius: 9999px;
+}
