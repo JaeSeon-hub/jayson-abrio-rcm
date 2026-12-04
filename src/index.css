@@ -55,26 +55,30 @@ body,
 }
 /* 3D Hardcover Flipbook Utilities */
 .book-scene {
-  perspective: 2400px;
+  perspective: 2600px;
 }
 
 .book-sheet {
   transform-style: preserve-3d;
   transform-origin: left center;
-  transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1);
+  will-change: transform;
+  /* Softer lift and gentle paper-settle easing */
+  transition: transform 1.05s cubic-bezier(0.22, 0.61, 0.36, 1);
+  transform: rotateY(0deg) translateZ(0);
 }
 
 .book-sheet.flipped {
-  transform: rotateY(-180deg);
+  transform: rotateY(-180deg) translateZ(0);
 }
 
 .book-face {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+  transform: translateZ(0.5px);
 }
 
 .book-face-back {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(0.5px);
 }
 
 /* Subtle custom scrollbar inside dossier pages */

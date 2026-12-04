@@ -431,10 +431,12 @@ export default function App() {
     setSpread(clamped);
   };
 
-  // Reset prevSpread after the 850ms flip animation so resting z-index takes over
+  // Reset prevSpread after the smooth flip + cascade finishes
   useEffect(() => {
     if (prevSpread === spread) return;
-    const timer = setTimeout(() => setPrevSpread(spread), 850);
+    const pagesTurned = Math.abs(spread - prevSpread);
+    const totalMs = 1050 + pagesTurned * 75;
+    const timer = setTimeout(() => setPrevSpread(spread), totalMs);
     return () => clearTimeout(timer);
   }, [spread, prevSpread]);
 
@@ -1475,9 +1477,17 @@ export default function App() {
               const isFlippingBackward =
                 spread < prevSpread && idx >= spread && idx < prevSpread;
 
-              let zIndex = isFlipped ? idx + 1 : SHEETS.length - idx;
-              if (isFlippingForward) zIndex = 30 + idx;
-              if (isFlippingBackward) zIndex = 30 + (SHEETS.length - idx);
+                let zIndex = isFlipped ? idx + 1 : SHEETS.length - idx;
+                let flipDelay = 0;
+  
+                if (isFlippingForward) {
+                  zIndex = 30 + idx;
+                  flipDelay = (idx - prevSpread) * 70;
+                }
+                if (isFlippingBackward) {
+                  zIndex = 30 + (SHEETS.length - idx);
+                  flipDelay = (prevSpread - 1 - idx) * 70;
+                }
 
               const isFrontInteractive = idx === spread;
               const isBackInteractive = idx === spread - 1;
@@ -1485,7 +1495,7 @@ export default function App() {
               return (
                 <div
                   key={idx}
-                  style={{ zIndex }}
+                  style={{ zIndex, transitionDelay: `${flipDelay}ms` }}
                   className={`book-sheet absolute inset-0 w-full h-full ${
                     isFlipped ? 'flipped' : ''
                   }`}
