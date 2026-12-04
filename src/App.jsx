@@ -1,11 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, forwardRef } from 'react';
+import HTMLFlipBook from 'react-pageflip';
 import {
-  ShieldCheck,
   CheckCircle2,
   ArrowRight,
   Calendar,
-  Mail,
-  Phone,
   Send,
   ChevronLeft,
   ChevronRight,
@@ -14,7 +12,6 @@ import {
   FileText,
   Download,
   TrendingUp,
-  Quote,
   Cpu,
   FileSpreadsheet,
   Lock,
@@ -192,11 +189,6 @@ const ENGAGEMENT_MODELS = [
     schedule: '40 Hrs / Week • US EST or PST Aligned',
     description:
       'Complete daily ownership of your clinic’s end-to-end revenue cycle—from pre-visit eligibility and prior auths to clean claims, denial appeals, and daily EDI 835 / Stripe VCC cash posting.',
-    highlights: [
-      'Dedicated single-client focus during exact US clinic hours',
-      'End-to-end coverage across all 5 Healthcare Provider LOBs',
-      'Daily EOD production summary & cash reconciliation tracker',
-    ],
   },
   {
     badge: 'TARGETED CASH ACCELERATION',
@@ -204,11 +196,6 @@ const ENGAGEMENT_MODELS = [
     schedule: '20 Hrs / Week • Flexible US Overlap',
     description:
       'Ideal for growing practices or billing agencies needing an experienced SME to clear aged >60/90-day AR backlogs, resolve stubborn CARC denials, or balance Stripe VCC & ERA remittances.',
-    highlights: [
-      'Rapid audit & cleanup of aging commercial insurance claims',
-      'Zero-variance EOB/ERA/835 & multi-payer VCC settlement',
-      'Immediate plug-in with zero hand-holding required',
-    ],
   },
   {
     badge: 'FOR BILLING AGENCIES & TEAMS',
@@ -216,11 +203,6 @@ const ENGAGEMENT_MODELS = [
     schedule: 'Project-Based or Retainer Advisory',
     description:
       'Leverage my experience leading a 10-specialist Claims team to audit billing workflows, build payer-specific SOP playbooks, and train junior VAs on 90% of US commercial payers.',
-    highlights: [
-      'Pre-submission claim QA audits to boost clean claim rates',
-      'Custom SOP playbooks for Availity, UHC, Evernorth & BCBS',
-      'Root-cause denial trend reporting & staff calibration',
-    ],
   },
 ];
 
@@ -237,12 +219,6 @@ const ENDORSEMENTS = [
     author: 'Senior RCM Process Lead',
     role: 'Commercial Claims & Cash Posting Division',
   },
-  {
-    quote:
-      'Since 2014, Jayson has demonstrated rock-solid US shift dependability, clear written documentation, and zero-shortcut HIPAA discipline. Any US clinic onboarding him gains an immediate operational leader.',
-    author: 'Account Quality & Training Supervisor',
-    role: 'Healthcare Provider Operations',
-  },
 ];
 
 const REMITTANCE_BATCHES = [
@@ -250,40 +226,32 @@ const REMITTANCE_BATCHES = [
     id: 'REM-835-904',
     channel: 'EDI 835 / ERA',
     payer: 'UnitedHealthcare / Optum Pay',
-    billed: '$4,850.00',
     paid: '$3,640.00',
     adj: 'CO-45 ($930) | PR-2 ($280)',
-    variance: '$0.00',
     status: 'Posted',
   },
   {
     id: 'VCC-STR-418',
     channel: 'Virtual Card (Stripe)',
     payer: 'Aetna Commercial (Zelis VCC)',
-    billed: '$2,160.00',
     paid: '$1,840.00',
     adj: 'CO-45 ($320) | PR-1 ($0)',
-    variance: '$0.00',
     status: 'Settled',
   },
   {
     id: 'VCC-STR-422',
     channel: 'Virtual Card (Stripe)',
     payer: 'Evernorth / Cigna (Echo VCC)',
-    billed: '$3,400.00',
     paid: '$2,650.00',
     adj: 'CO-45 ($510) | PR-3 ($240)',
-    variance: '$0.00',
     status: 'Settled',
   },
   {
     id: 'EOB-MAN-119',
     channel: 'Manual EOB',
     payer: 'BCBS of California (Payspan)',
-    billed: '$1,950.00',
     paid: '$1,620.00',
     adj: 'CO-45 ($330) | Ded. Met',
-    variance: '$0.00',
     status: 'Posted',
   },
 ];
@@ -339,14 +307,14 @@ const SKILL_PILLS = [
 ];
 
 const TOC_CHAPTERS = [
-  { label: '01. Executive Profile & Core KPIs', spread: 1, pages: '01–02' },
-  { label: '02. Claims, Eligibility & Prior Auths', spread: 2, pages: '03–04' },
-  { label: '03. Cash Posting (835) & Stripe VCC', spread: 3, pages: '05–06' },
-  { label: '04. RCM Case Wins & EHR/HIPAA Stack', spread: 4, pages: '07–08' },
-  { label: '05. 2014–Present Career & Toolkit', spread: 5, pages: '09–10' },
-  { label: '06. Live Remittance & Denial Lab', spread: 6, pages: '11–12' },
-  { label: '07. VA Models, SME Edge & Reviews', spread: 7, pages: '13–14' },
-  { label: '08. Direct Contact & Discovery Desk', spread: 8, pages: '15–16' },
+  { label: '01. Executive Profile & Core KPIs', pageIndex: 1, pages: '01–02' },
+  { label: '02. Claims, Eligibility & Prior Auths', pageIndex: 3, pages: '03–04' },
+  { label: '03. Cash Posting (835) & Stripe VCC', pageIndex: 5, pages: '05–06' },
+  { label: '04. RCM Case Wins & EHR/HIPAA Stack', pageIndex: 7, pages: '07–08' },
+  { label: '05. 2014–Present Career & Toolkit', pageIndex: 9, pages: '09–10' },
+  { label: '06. Live Remittance & Denial Lab', pageIndex: 11, pages: '11–12' },
+  { label: '07. VA Models, SME Edge & Reviews', pageIndex: 13, pages: '13–14' },
+  { label: '08. Direct Contact & Discovery Desk', pageIndex: 15, pages: '15–16' },
 ];
 
 const getUpcomingBusinessDays = (count = 7) => {
@@ -377,68 +345,65 @@ const TIME_SLOTS_BY_TZ = {
   PST: ['8:00 AM', '8:30 AM', '9:30 AM', '10:30 AM', '12:00 PM', '1:00 PM'],
 };
 
-// Reusable Page Shell with Spine Shadow & Page Number
-function DossierPage({ pageNum, sectionLabel, side = 'right', children }) {
-  return (
+// Prevents react-pageflip from hijacking clicks on buttons, inputs, and forms
+const stopFlip = {
+  onMouseDown: (e) => e.stopPropagation(),
+  onTouchStart: (e) => e.stopPropagation(),
+  onPointerDown: (e) => e.stopPropagation(),
+};
+
+// ============================================================================
+// FORWARD-REF PAGE WRAPPERS REQUIRED BY react-pageflip
+// ============================================================================
+const HardCoverPage = forwardRef(({ children }, ref) => (
+  <div ref={ref} data-density="hard" className="w-full h-full">
+    {children}
+  </div>
+));
+
+const DossierPage = forwardRef(({ pageNum, sectionLabel, side = 'right', children }, ref) => (
+  <div
+    ref={ref}
+    data-density="soft"
+    className={`relative w-full h-full bg-[#0E1C30] text-[#F4F1EA] flex flex-col justify-between p-5 sm:p-7 overflow-hidden select-none ${
+      side === 'left'
+        ? 'border-r border-[#27446E]/80'
+        : 'border-l border-[#27446E]/80'
+    }`}
+  >
+    {/* Spine Crease Shadow */}
     <div
-      className={`relative w-full h-full bg-[#0E1C30] text-[#F4F1EA] flex flex-col justify-between p-6 sm:p-7 xl:p-8 overflow-hidden ${
+      className={`pointer-events-none absolute inset-y-0 w-10 z-20 ${
         side === 'left'
-          ? 'rounded-l-2xl border-r border-[#27446E]/80'
-          : 'rounded-r-2xl border-l border-[#27446E]/80'
+          ? 'right-0 bg-gradient-to-l from-black/45 to-transparent'
+          : 'left-0 bg-gradient-to-r from-black/45 to-transparent'
       }`}
-    >
-      {/* Realistic Spine Shadow */}
-      <div
-        className={`pointer-events-none absolute inset-y-0 w-10 z-20 ${
-          side === 'left'
-            ? 'right-0 bg-gradient-to-l from-black/45 to-transparent'
-            : 'left-0 bg-gradient-to-r from-black/45 to-transparent'
-        }`}
-      />
+    />
 
-      {/* Top Running Header */}
-      <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-[#27446E]/70 text-[10px] font-mono uppercase tracking-[0.18em] text-[#9AA6B8] shrink-0">
-        <span className="text-[#DFB874]">{sectionLabel}</span>
-        <span>JAYSON ABRIO • RCM DOSSIER</span>
-      </div>
-
-      {/* Scrollable Inner Content */}
-      <div className="flex-1 overflow-y-auto page-scroll pr-1.5 relative z-10 flex flex-col">
-        {children}
-      </div>
-
-      {/* Footer Page Folio */}
-      <div className="flex items-center justify-between pt-2.5 mt-3 border-t border-[#27446E]/60 text-[10px] font-mono text-[#9AA6B8] shrink-0">
-        <span>HIPAA &amp; BAA COMPLIANT</span>
-        <span className="text-[#DFB874] font-bold">
-          PAGE {String(pageNum).padStart(2, '0')} / 16
-        </span>
-      </div>
+    {/* Top Running Header */}
+    <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-[#27446E]/70 text-[10px] font-mono uppercase tracking-[0.18em] text-[#9AA6B8] shrink-0">
+      <span className="text-[#DFB874]">{sectionLabel}</span>
+      <span>JAYSON ABRIO • RCM DOSSIER</span>
     </div>
-  );
-}
+
+    {/* Scrollable Inner Content */}
+    <div className="flex-1 overflow-y-auto page-scroll pr-1.5 relative z-10 flex flex-col">
+      {children}
+    </div>
+
+    {/* Footer Page Folio */}
+    <div className="flex items-center justify-between pt-2.5 mt-3 border-t border-[#27446E]/60 text-[10px] font-mono text-[#9AA6B8] shrink-0">
+      <span>HIPAA &amp; BAA COMPLIANT</span>
+      <span className="text-[#DFB874] font-bold">
+        PAGE {String(pageNum).padStart(2, '0')} / 16
+      </span>
+    </div>
+  </div>
+));
 
 export default function App() {
-  // Spread 0 = Closed Front Cover; Spreads 1..8 = Pages 1-2 through 15-16
-  const [spread, setSpread] = useState(0);
-  const [prevSpread, setPrevSpread] = useState(0);
-  const [mobilePage, setMobilePage] = useState(0); // 0 = Cover, 1..16 = Pages
-
-  const goToSpread = (next) => {
-    const clamped = Math.max(0, Math.min(8, next));
-    if (clamped === spread) return;
-    setPrevSpread(spread);
-    setSpread(clamped);
-  };
-
-  // Reset prevSpread after the smooth flip + cascade finishes
-  useEffect(() => {
-    if (prevSpread === spread) return;
-    const pagesTurned = Math.abs(spread - prevSpread);
-    const totalMs = 1050 + pagesTurned * 75;
-    const timer = setTimeout(() => setPrevSpread(spread), totalMs);
-    return () => clearTimeout(timer);
-  }, [spread, prevSpread]);
+  const bookRef = useRef(null);
+  const [currentPage, setCurrentPage] = useState(0); // 0 = Cover, 1..16 = Pages, 17 = Back Cover
 
   // Interactive Lab & UI States
   const [remitFilter, setRemitFilter] = useState('ALL');
@@ -458,17 +423,22 @@ export default function App() {
   const [selectedDate, setSelectedDate] = useState(availableDates[0]?.iso || '');
   const [selectedTime, setSelectedTime] = useState('9:30 AM');
 
+  // Navigation Helpers
+  const flipNext = () => bookRef.current?.pageFlip()?.flipNext('bottom');
+  const flipPrev = () => bookRef.current?.pageFlip()?.flipPrev('bottom');
+  const flipTo = (pageIdx) => bookRef.current?.pageFlip()?.flip(pageIdx, 'bottom');
+
   // Keyboard Arrow Navigation
   useEffect(() => {
     const onKeyDown = (e) => {
       if (bookingOpen || resumeOpen) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
-      if (e.key === 'ArrowRight') goToSpread(spread + 1);
-      if (e.key === 'ArrowLeft') goToSpread(spread - 1);
+      if (e.key === 'ArrowRight') flipNext();
+      if (e.key === 'ArrowLeft') flipPrev();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [bookingOpen, resumeOpen, spread]);
+  }, [bookingOpen, resumeOpen]);
 
   const copyText = (value, key) => {
     navigator.clipboard.writeText(value);
@@ -516,879 +486,8 @@ export default function App() {
           b.channel.toLowerCase().includes(remitFilter.toLowerCase())
         );
 
-  // ==========================================================================
-  // INDIVIDUAL 16 PAGE CONTENTS + FRONT COVER
-  // ==========================================================================
-  const FrontCover = (
-    <div
-      onClick={() => {
-        goToSpread(1);
-        setMobilePage(1);
-      }}
-      className="relative w-full h-full rounded-r-2xl bg-gradient-to-br from-[#132542] via-[#0B1626] to-[#070E1A] border-2 border-[#B58A45]/70 p-8 sm:p-10 xl:p-12 flex flex-col justify-between cursor-pointer group overflow-hidden shadow-2xl"
-    >
-      {/* Left Hardcover Spine Groove */}
-      <div className="absolute inset-y-0 left-0 w-7 bg-gradient-to-r from-black/60 via-[#B58A45]/20 to-transparent border-r border-[#B58A45]/30" />
-      {/* Gold Corner Flourish */}
-      <div className="absolute inset-4 border border-[#B58A45]/35 rounded-xl pointer-events-none" />
-
-      <div className="relative z-10 pl-4 flex items-center justify-between">
-        <span className="px-3 py-1 rounded-full bg-[#172D4D] border border-[#B58A45]/50 text-[10px] font-mono uppercase tracking-[0.22em] text-[#DFB874]">
-          EXECUTIVE PORTFOLIO • 2026 EDITION
-        </span>
-        <span className="text-[11px] font-mono text-[#9AA6B8]">16 PAGES</span>
-      </div>
-
-      <div className="relative z-10 pl-4 space-y-5 my-auto">
-        <div className="w-16 h-16 rounded-2xl bg-[#172D4D] border-2 border-[#B58A45] flex items-center justify-center text-xl font-extrabold text-[#DFB874] shadow-lg">
-          JA
-        </div>
-        <div>
-          <div className="text-xs font-mono uppercase tracking-[0.25em] text-[#DFB874]">
-            US HEALTHCARE RCM OPERATIONS
-          </div>
-          <h1 className="text-4xl sm:text-5xl xl:text-6xl font-extrabold tracking-tight text-[#F4F1EA] mt-2 leading-[1.05]">
-            Jayson <span className="font-serif italic font-normal text-[#DFB874]">Abrio</span>
-          </h1>
-          <p className="text-sm xl:text-base text-[#C5C9D3] mt-3 max-w-md leading-relaxed">
-            RCM Subject Matter Expert (SME), Claims Team Leader &amp; Medical Virtual Assistant —
-            7+ Years US Provider Operations &amp; 90% Commercial Payer Fluency.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 max-w-sm pt-2">
-          <div className="p-3.5 rounded-xl bg-[#0E1C30]/90 border border-[#27446E]">
-            <div className="text-xl font-extrabold text-[#DFB874]">99.2%</div>
-            <div className="text-[10px] font-mono text-[#9AA6B8]">CLEAN CLAIM RATE</div>
-          </div>
-          <div className="p-3.5 rounded-xl bg-[#0E1C30]/90 border border-[#27446E]">
-            <div className="text-xl font-extrabold text-[#F4F1EA]">Since 2014</div>
-            <div className="text-[10px] font-mono text-[#9AA6B8]">12+ YRS BPO TENURE</div>
-          </div>
-        </div>
-      </div>
-
-      <div className="relative z-10 pl-4 flex items-center justify-between pt-4 border-t border-[#27446E]/80">
-        <span className="text-xs font-mono text-[#9AA6B8]">EST / PST ALIGNED</span>
-        <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#B58A45] group-hover:bg-[#C89B52] text-[#0B1626] font-bold text-xs transition shadow-lg">
-          <span>Open Dossier</span>
-          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-        </span>
-      </div>
-    </div>
-  );
-
-  // PAGE 1: Table of Contents
-  const Page01 = (
-    <DossierPage pageNum={1} sectionLabel="TABLE OF CONTENTS" side="left">
-      <div className="flex-1 flex flex-col justify-between space-y-4">
-        <div>
-          <h2 className="text-2xl xl:text-3xl font-extrabold text-[#F4F1EA]">
-            Executive <span className="font-serif italic font-normal text-[#DFB874]">Contents</span>
-          </h2>
-          <p className="text-xs text-[#9AA6B8] mt-1">
-            Click any chapter below to flip directly to that spread.
-          </p>
-        </div>
-
-        <div className="space-y-2">
-          {TOC_CHAPTERS.map((ch) => (
-            <button
-              key={ch.label}
-              type="button"
-              onClick={() => {
-                goToSpread(ch.spread);
-                setMobilePage(ch.spread * 2 - 1);
-              }}
-              className="w-full flex items-center justify-between px-4 py-2.5 xl:py-3 rounded-xl bg-[#172D4D]/70 hover:bg-[#172D4D] border border-[#27446E] hover:border-[#B58A45] text-left transition cursor-pointer group"
-            >
-              <span className="text-xs xl:text-sm font-semibold text-[#F4F1EA] group-hover:text-[#DFB874] transition">
-                {ch.label}
-              </span>
-              <span className="text-[10px] font-mono text-[#DFB874] shrink-0">
-                P. {ch.pages} →
-              </span>
-            </button>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-2 gap-2.5 pt-2">
-          <button
-            type="button"
-            onClick={() => setResumeOpen(true)}
-            className="py-2.5 px-3 rounded-xl bg-[#0B1626] border border-[#B58A45]/50 hover:border-[#DFB874] text-xs font-semibold text-[#DFB874] inline-flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <FileText className="w-3.5 h-3.5" />
-            Resume (PDF)
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setModalSent(false);
-              setBookingOpen(true);
-            }}
-            className="py-2.5 px-3 rounded-xl bg-[#B58A45] hover:bg-[#C89B52] text-[#0B1626] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <Calendar className="w-3.5 h-3.5" />
-            Book Call
-          </button>
-        </div>
-      </div>
-    </DossierPage>
-  );
-
-  // PAGE 2: Full-Page Executive Portrait & Core KPIs
-  const Page02 = (
-    <DossierPage pageNum={2} sectionLabel="01 / EXECUTIVE PROFILE" side="right">
-      <div className="relative flex-1 min-h-[450px] rounded-xl overflow-hidden bg-gradient-to-b from-[#172D4D] via-[#0E1C30] to-[#0B1626] border border-[#27446E] flex flex-col justify-end">
-        {/* Full Corporate Portrait */}
-        <img
-          src="/Confident Corporate Portrait in Black Suit.png"
-          alt="Jayson Abrio — Healthcare RCM Operations Specialist & Medical VA"
-          className="absolute inset-0 w-full h-full object-contain object-top pt-2 mix-blend-lighten opacity-95 pointer-events-none select-none"
-        />
-
-        {/* Smooth Bottom Navy Fade for Crisp Readability */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-[#0B1626] via-[#0B1626]/92 to-transparent" />
-
-        {/* Executive Overlay Content */}
-        <div className="relative z-10 p-4 xl:p-5 space-y-3">
-          <div>
-            <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#DFB874]">
-              RCM SME • CLAIMS TEAM LEADER • MEDICAL VA
-            </div>
-            <h2 className="text-xl xl:text-2xl font-extrabold text-[#F4F1EA] leading-tight mt-0.5">
-              Jayson <span className="font-serif italic font-normal text-[#DFB874]">Abrio</span>
-            </h2>
-            <p className="text-[11px] xl:text-xs text-[#C5C9D3] leading-relaxed mt-1">
-              BPO veteran since <strong className="text-[#DFB874]">2014</strong> with{' '}
-              <strong className="text-[#F4F1EA]">7+ years</strong> on the US Healthcare Provider
-              side—leading <strong className="text-[#DFB874]">10 Claims specialists</strong> across
-              90% of US commercial payers.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-4 gap-2">
-            {[
-              { v: '2014', l: 'BPO Start' },
-              { v: '7+ Yrs', l: 'US RCM' },
-              { v: '10', l: 'Team Led' },
-              { v: '90%', l: 'US Payers' },
-            ].map((k) => (
-              <div
-                key={k.l}
-                className="p-2 rounded-lg bg-[#172D4D]/90 border border-[#B58A45]/40 text-center"
-              >
-                <div className="text-xs xl:text-sm font-extrabold text-[#DFB874]">{k.v}</div>
-                <div className="text-[9px] font-mono text-[#C5C9D3]">{k.l}</div>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap gap-1 pt-0.5">
-            {['Availity', 'UHC', 'Evernorth', 'BCBS CA', 'Zelis', 'Optum Pay', 'Stripe VCC'].map(
-              (p) => (
-                <span
-                  key={p}
-                  className="px-2 py-0.5 rounded bg-[#0B1626]/90 border border-[#27446E] text-[9px] font-mono text-[#DFB874]"
-                >
-                  {p}
-                </span>
-              )
-            )}
-          </div>
-        </div>
-      </div>
-    </DossierPage>
-  );
-
-  // PAGE 3: LOB 01 Claims
-  const Page03 = (
-    <DossierPage pageNum={3} sectionLabel="02 / HEALTHCARE LOB 01" side="left">
-      {(() => {
-        const lob = HEALTHCARE_LOBS[0];
-        return (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="px-2.5 py-0.5 rounded bg-[#B58A45] text-[#0B1626] text-[10px] font-mono font-extrabold">
-                {lob.code}
-              </span>
-              <span className="text-xs font-mono font-bold text-[#DFB874]">{lob.metric}</span>
-            </div>
-            <div>
-              <h2 className="text-xl xl:text-2xl font-extrabold text-[#F4F1EA]">{lob.title}</h2>
-              <p className="text-[11px] font-mono text-[#9AA6B8] mt-1">{lob.tagline}</p>
-            </div>
-            <p className="text-xs xl:text-sm text-[#C5C9D3] leading-relaxed">{lob.summary}</p>
-            <div className="space-y-2.5 pt-1">
-              <div className="text-[10px] font-mono uppercase tracking-wider text-[#DFB874]">
-                KEY OPERATIONAL DELIVERABLES
-              </div>
-              {lob.deliverables.map((d, i) => (
-                <div key={i} className="flex items-start gap-2 text-xs xl:text-[13px] text-[#F4F1EA]/90">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#DFB874] shrink-0 mt-0.5" />
-                  <span>{d}</span>
-                </div>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-1.5 pt-3 border-t border-[#27446E]">
-              {lob.portals.map((p) => (
-                <span
-                  key={p}
-                  className="px-2.5 py-0.5 rounded bg-[#0B1626] border border-[#27446E] text-[10px] font-mono text-[#C5C9D3]"
-                >
-                  {p}
-                </span>
-              ))}
-            </div>
-          </div>
-        );
-      })()}
-    </DossierPage>
-  );
-
-  // PAGE 4: LOB 02 & LOB 03 Eligibility + Prior Auth
-  const Page04 = (
-    <DossierPage pageNum={4} sectionLabel="02 / HEALTHCARE LOB 02 & 03" side="right">
-      <div className="space-y-4">
-        {[HEALTHCARE_LOBS[1], HEALTHCARE_LOBS[2]].map((lob) => (
-          <div
-            key={lob.id}
-            className="p-4 xl:p-5 rounded-xl bg-[#172D4D]/85 border border-[#27446E] space-y-2.5"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="px-2 py-0.5 rounded bg-[#0B1626] border border-[#B58A45]/50 text-[10px] font-mono text-[#DFB874]">
-                {lob.code}
-              </span>
-              <span className="text-[11px] font-mono font-bold text-[#DFB874]">{lob.metric}</span>
-            </div>
-            <h3 className="text-sm xl:text-base font-extrabold text-[#F4F1EA]">{lob.title}</h3>
-            <ul className="space-y-1.5">
-              {lob.deliverables.slice(0, 3).map((d, i) => (
-                <li key={i} className="flex items-start gap-2 text-[11px] xl:text-xs text-[#C5C9D3]">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#DFB874] shrink-0 mt-0.5" />
-                  <span>{d}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </DossierPage>
-  );
-
-  // PAGE 5: LOB 04 Cash Posting
-  const Page05 = (
-    <DossierPage pageNum={5} sectionLabel="03 / HEALTHCARE LOB 04" side="left">
-      {(() => {
-        const lob = HEALTHCARE_LOBS[3];
-        return (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="px-2.5 py-0.5 rounded bg-[#B58A45] text-[#0B1626] text-[10px] font-mono font-extrabold">
-                {lob.code}
-              </span>
-              <span className="text-xs font-mono font-bold text-[#DFB874]">{lob.metric}</span>
-            </div>
-            <div>
-              <h2 className="text-xl xl:text-2xl font-extrabold text-[#F4F1EA]">{lob.title}</h2>
-              <p className="text-[11px] font-mono text-[#9AA6B8] mt-1">{lob.tagline}</p>
-            </div>
-            <p className="text-xs xl:text-sm text-[#C5C9D3] leading-relaxed">{lob.summary}</p>
-            <div className="space-y-2.5 pt-1">
-              {lob.deliverables.map((d, i) => (
-                <div key={i} className="flex items-start gap-2 text-xs xl:text-[13px] text-[#F4F1EA]/90">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#DFB874] shrink-0 mt-0.5" />
-                  <span>{d}</span>
-                </div>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-1.5 pt-3 border-t border-[#27446E]">
-              {lob.portals.map((p) => (
-                <span
-                  key={p}
-                  className="px-2.5 py-0.5 rounded bg-[#0B1626] border border-[#27446E] text-[10px] font-mono text-[#DFB874]"
-                >
-                  {p}
-                </span>
-              ))}
-            </div>
-          </div>
-        );
-      })()}
-    </DossierPage>
-  );
-
-  // PAGE 6: LOB 05 Virtual Card & Stripe
-  const Page06 = (
-    <DossierPage pageNum={6} sectionLabel="03 / HEALTHCARE LOB 05" side="right">
-      {(() => {
-        const lob = HEALTHCARE_LOBS[4];
-        return (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="px-2.5 py-0.5 rounded bg-[#B58A45] text-[#0B1626] text-[10px] font-mono font-extrabold">
-                {lob.code}
-              </span>
-              <span className="text-xs font-mono font-bold text-[#DFB874]">{lob.metric}</span>
-            </div>
-            <div>
-              <h2 className="text-xl xl:text-2xl font-extrabold text-[#F4F1EA]">{lob.title}</h2>
-              <p className="text-[11px] font-mono text-[#9AA6B8] mt-1">{lob.tagline}</p>
-            </div>
-            <p className="text-xs xl:text-sm text-[#C5C9D3] leading-relaxed">{lob.summary}</p>
-            <div className="space-y-2.5 pt-1">
-              {lob.deliverables.map((d, i) => (
-                <div key={i} className="flex items-start gap-2 text-xs xl:text-[13px] text-[#F4F1EA]/90">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#DFB874] shrink-0 mt-0.5" />
-                  <span>{d}</span>
-                </div>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-1.5 pt-3 border-t border-[#27446E]">
-              {lob.portals.map((p) => (
-                <span
-                  key={p}
-                  className="px-2.5 py-0.5 rounded bg-[#0B1626] border border-[#27446E] text-[10px] font-mono text-[#DFB874]"
-                >
-                  {p}
-                </span>
-              ))}
-            </div>
-          </div>
-        );
-      })()}
-    </DossierPage>
-  );
-
-  // PAGE 7: Quantified RCM Case Studies
-  const Page07 = (
-    <DossierPage pageNum={7} sectionLabel="04 / PROVEN REVENUE IMPACT" side="left">
-      <div className="space-y-3">
-        <h2 className="text-lg xl:text-xl font-extrabold text-[#F4F1EA]">
-          Quantified RCM Benchmarks &amp; Wins
-        </h2>
-        <div className="grid grid-cols-1 gap-2.5">
-          {CASE_STUDIES.map((cs) => (
-            <div
-              key={cs.title}
-              className="p-3.5 rounded-xl bg-[#172D4D]/85 border border-[#27446E] space-y-1"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[9px] font-mono text-[#9AA6B8]">{cs.tag}</span>
-                <span className="text-base font-extrabold text-[#DFB874] flex items-center gap-1">
-                  <TrendingUp className="w-3.5 h-3.5" />
-                  {cs.metric}
-                </span>
-              </div>
-              <div className="text-xs xl:text-sm font-bold text-[#F4F1EA]">{cs.title}</div>
-              <p className="text-[11px] xl:text-xs text-[#C5C9D3] leading-snug">{cs.detail}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </DossierPage>
-  );
-
-  // PAGE 8: EHR, Coding & HIPAA Matrix
-  const Page08 = (
-    <DossierPage pageNum={8} sectionLabel="04 / INFRASTRUCTURE STACK" side="right">
-      <div className="space-y-3.5">
-        <h2 className="text-lg xl:text-xl font-extrabold text-[#F4F1EA]">
-          EHR, Coding &amp; HIPAA Security Stack
-        </h2>
-        {SYSTEMS_MATRIX.map((group) => {
-          const Icon = group.icon;
-          return (
-            <div
-              key={group.category}
-              className="p-4 rounded-xl bg-[#172D4D]/80 border border-[#27446E] space-y-2.5"
-            >
-              <div className="flex items-center gap-2">
-                <Icon className="w-4 h-4 text-[#DFB874]" />
-                <h3 className="text-xs xl:text-sm font-bold text-[#F4F1EA]">{group.category}</h3>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {group.items.map((item) => (
-                  <span
-                    key={item}
-                    className="px-2.5 py-0.5 rounded bg-[#0B1626] border border-[#27446E] text-[10px] xl:text-[11px] font-mono text-[#C5C9D3]"
-                  >
-                    {item}
-                  </span>
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </DossierPage>
-  );
-
-  // PAGE 9: 2014-Present Career Timeline
-  const Page09 = (
-    <DossierPage pageNum={9} sectionLabel="05 / LEADERSHIP PEDIGREE" side="left">
-      <div className="space-y-4">
-        <h2 className="text-lg xl:text-xl font-extrabold text-[#F4F1EA]">
-          12+ Years in BPO. 7+ Years in US Healthcare RCM.
-        </h2>
-        <div className="space-y-4 border-l-2 border-[#B58A45]/50 pl-4 ml-1.5">
-          <div className="relative">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#DFB874] absolute -left-[22px] top-1" />
-            <div className="text-[10px] font-mono text-[#DFB874]">
-              LEADERSHIP • RCM SME &amp; CLAIMS TEAM LEADER
-            </div>
-            <h3 className="text-sm xl:text-base font-bold text-[#F4F1EA] mt-0.5">
-              Leading 10 Claims Specialists &amp; Escalations
-            </h3>
-            <p className="text-xs xl:text-[13px] text-[#C5C9D3] mt-1 leading-relaxed">
-              Supervised daily production queues, coached 10 Claims experts on US commercial payer
-              rules, resolved high-dollar escalations, authored SOP playbooks, and maintained 99%+
-              QA accuracy.
-            </p>
-          </div>
-          <div className="relative">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#B58A45] absolute -left-[22px] top-1" />
-            <div className="text-[10px] font-mono text-[#DFB874]">
-              7+ YEARS • US HEALTHCARE PROVIDER OPERATIONS
-            </div>
-            <h3 className="text-sm xl:text-base font-bold text-[#F4F1EA] mt-0.5">
-              End-to-End Revenue Cycle Mastery (90% Payers)
-            </h3>
-            <p className="text-xs xl:text-[13px] text-[#C5C9D3] mt-1 leading-relaxed">
-              Hands-on execution across Eligibility, Prior Auths, Claims Submission, Denial Appeals,
-              EOB/ERA/EDI 835 Cash Posting, and Multi-Payer Virtual Card reconciliation on Stripe.
-            </p>
-          </div>
-          <div className="relative">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#27446E] absolute -left-[22px] top-1" />
-            <div className="text-[10px] font-mono text-[#9AA6B8]">
-              2014 – PRESENT • BPO INDUSTRY FOUNDATION
-            </div>
-            <h3 className="text-sm xl:text-base font-bold text-[#F4F1EA] mt-0.5">
-              Multi-Account Operations &amp; US Client Alignment
-            </h3>
-            <p className="text-xs xl:text-[13px] text-[#C5C9D3] mt-1 leading-relaxed">
-              Over a decade of US-shift operational reliability, KPI reporting, and cross-functional
-              teamwork supporting American clinics and billing groups.
-            </p>
-          </div>
-        </div>
-      </div>
-    </DossierPage>
-  );
-
-  // PAGE 10: Operational Toolkit & Portal Split
-  const Page10 = (
-    <DossierPage pageNum={10} sectionLabel="05 / OPERATIONAL TOOLKIT" side="right">
-      <div className="space-y-4">
-        <h2 className="text-lg xl:text-xl font-extrabold text-[#F4F1EA]">
-          All Your RCM &amp; Medical VA Needs
-        </h2>
-        <div className="flex flex-wrap gap-2">
-          {SKILL_PILLS.map((skill, idx) => (
-            <span
-              key={skill}
-              className={`px-3 py-1 rounded-full text-[11px] xl:text-xs font-medium border ${
-                idx % 3 === 0
-                  ? 'bg-[#B58A45]/20 border-[#B58A45]/60 text-[#DFB874]'
-                  : 'bg-[#172D4D] border-[#27446E] text-[#F4F1EA]'
-              }`}
-            >
-              {skill}
-            </span>
-          ))}
-        </div>
-
-        <div className="space-y-3 pt-2">
-          <div className="p-4 rounded-xl bg-[#0B1626] border border-[#27446E]">
-            <div className="text-[10px] font-mono text-[#DFB874] mb-1">
-              ELIGIBILITY, AUTH &amp; CLAIMS PORTALS
-            </div>
-            <p className="text-xs xl:text-[13px] text-[#C5C9D3] leading-relaxed">
-              Availity • UnitedHealthcare (UHC) • Evernorth • Blue Shield / BCBS of California •
-              NaviNet • Multi-Payer Commercial Portals
-            </p>
-          </div>
-          <div className="p-4 rounded-xl bg-[#0B1626] border border-[#27446E]">
-            <div className="text-[10px] font-mono text-[#DFB874] mb-1">
-              CASH POSTING, ERA &amp; VCC PLATFORMS
-            </div>
-            <p className="text-xs xl:text-[13px] text-[#C5C9D3] leading-relaxed">
-              Zelis • Payspan • Optum Pay • Stripe Virtual Cards • UHC Portal • Echo Health Provider
-              Portal • InstaMed • EDI 835 / EOB
-            </p>
-          </div>
-        </div>
-      </div>
-    </DossierPage>
-  );
-
-  // PAGE 11: Interactive Lab Part 1 — Remittance & Stripe VCC
-  const Page11 = (
-    <DossierPage pageNum={11} sectionLabel="06 / LIVE WORKFLOW LAB (1/2)" side="left">
-      <div className="space-y-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base xl:text-lg font-extrabold text-[#F4F1EA]">
-            Remittance &amp; Stripe VCC Ledger
-          </h2>
-          <span className="text-[10px] font-mono text-emerald-400">Variance: $0.00</span>
-        </div>
-
-        <div className="flex flex-wrap gap-1.5">
-          {[
-            { id: 'ALL', label: 'All (4)' },
-            { id: 'EDI 835', label: 'EDI 835' },
-            { id: 'Virtual Card', label: 'Stripe VCC' },
-            { id: 'Manual EOB', label: 'Manual EOB' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setRemitFilter(tab.id)}
-              className={`px-2.5 py-1 rounded-lg text-[10px] font-mono transition cursor-pointer ${
-                remitFilter === tab.id
-                  ? 'bg-[#B58A45] text-[#0B1626] font-bold'
-                  : 'bg-[#172D4D] text-[#C5C9D3] border border-[#27446E]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="space-y-2.5">
-          {filteredBatches.map((row) => (
-            <div
-              key={row.id}
-              className="p-3 rounded-xl bg-[#0B1626] border border-[#27446E] text-xs space-y-1"
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-mono font-bold text-[#DFB874]">{row.id}</span>
-                <span className="px-2 py-0.5 rounded-full text-[9px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                  {row.status}
-                </span>
-              </div>
-              <div className="font-semibold text-[#F4F1EA]">{row.payer}</div>
-              <div className="flex items-center justify-between text-[10px] xl:text-[11px] font-mono text-[#9AA6B8]">
-                <span>
-                  Paid: <strong className="text-[#F4F1EA]">{row.paid}</strong>
-                </span>
-                <span>{row.adj}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </DossierPage>
-  );
-
-  // PAGE 12: Interactive Lab Part 2 — CARC Denial Resolution Engine
-  const Page12 = (
-    <DossierPage pageNum={12} sectionLabel="06 / LIVE WORKFLOW LAB (2/2)" side="right">
-      <div className="space-y-3.5">
-        <h2 className="text-base xl:text-lg font-extrabold text-[#F4F1EA]">
-          CARC Denial Resolution Engine
-        </h2>
-        <div className="grid grid-cols-2 gap-2">
-          {DENIAL_CODES.map((item) => (
-            <button
-              key={item.code}
-              type="button"
-              onClick={() => setSelectedDenial(item)}
-              className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
-                selectedDenial.code === item.code
-                  ? 'bg-[#172D4D] border-[#B58A45]'
-                  : 'bg-[#0B1626] border-[#27446E] hover:border-[#B58A45]/50'
-              }`}
-            >
-              <div className="font-mono text-xs font-bold text-[#DFB874]">{item.code}</div>
-              <div className="text-[10px] text-[#C5C9D3] truncate">{item.label}</div>
-            </button>
-          ))}
-        </div>
-
-        <div className="p-4 rounded-xl bg-[#172D4D]/90 border border-[#B58A45]/50 space-y-3">
-          <div className="text-xs xl:text-sm font-bold text-[#F4F1EA]">
-            {selectedDenial.code} — {selectedDenial.label}
-          </div>
-          <div className="p-3 rounded-lg bg-[#0B1626] border border-[#27446E]">
-            <div className="text-[9px] font-mono uppercase text-[#9AA6B8]">
-              ROOT-CAUSE DIAGNOSIS
-            </div>
-            <p className="text-[11px] xl:text-xs text-[#C5C9D3] mt-1 leading-relaxed">
-              {selectedDenial.rootCause}
-            </p>
-          </div>
-          <div className="p-3 rounded-lg bg-[#B58A45]/15 border border-[#B58A45]/40">
-            <div className="text-[9px] font-mono uppercase text-[#DFB874]">
-              SME REBILLING &amp; APPEAL PROTOCOL
-            </div>
-            <p className="text-[11px] xl:text-xs text-[#F4F1EA] mt-1 leading-relaxed">
-              {selectedDenial.resolution}
-            </p>
-          </div>
-        </div>
-      </div>
-    </DossierPage>
-  );
-
-  // PAGE 13: Flexible VA & RCM Engagement Models
-  const Page13 = (
-    <DossierPage pageNum={13} sectionLabel="07 / PARTNERSHIP OPTIONS" side="left">
-      <div className="space-y-3.5">
-        <h2 className="text-lg xl:text-xl font-extrabold text-[#F4F1EA]">
-          Flexible VA &amp; RCM Engagement Models
-        </h2>
-        {ENGAGEMENT_MODELS.map((m) => (
-          <div
-            key={m.title}
-            className="p-3.5 rounded-xl bg-[#172D4D]/85 border border-[#27446E] space-y-1.5"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[9px] font-mono text-[#DFB874] font-bold">{m.badge}</span>
-              <span className="text-[9px] font-mono text-[#9AA6B8]">{m.schedule}</span>
-            </div>
-            <div className="text-xs xl:text-sm font-bold text-[#F4F1EA]">{m.title}</div>
-            <p className="text-[11px] xl:text-xs text-[#C5C9D3] leading-snug">{m.description}</p>
-          </div>
-        ))}
-      </div>
-    </DossierPage>
-  );
-
-  // PAGE 14: The SME Advantage & Leadership Endorsements
-  const Page14 = (
-    <DossierPage pageNum={14} sectionLabel="07 / THE SME ADVANTAGE" side="right">
-      <div className="space-y-4">
-        <h2 className="text-base xl:text-lg font-extrabold text-[#F4F1EA]">
-          RCM Team Leader vs. Generic VA
-        </h2>
-        <div className="rounded-xl bg-[#0B1626] border border-[#27446E] divide-y divide-[#27446E] text-[11px] xl:text-xs">
-          {[
-            ['US Payers', '90% commercial fluency (Availity, UHC, Evernorth, BCBS)'],
-            ['Cash / VCC', 'EDI 835, Zelis, Payspan, Optum Pay & Stripe VCC'],
-            ['Leadership', 'Managed 10 Claims experts, SOPs & daily QA audits'],
-            ['HIPAA', 'Strict zero-leak PHI handling & BAA-ready compliance'],
-          ].map(([area, val]) => (
-            <div key={area} className="p-2.5 flex items-start gap-2">
-              <span className="font-mono text-[#DFB874] font-bold w-20 shrink-0">{area}</span>
-              <span className="text-[#C5C9D3]">{val}</span>
-            </div>
-          ))}
-        </div>
-
-        <div className="space-y-2.5">
-          <div className="text-[10px] font-mono uppercase text-[#DFB874]">
-            LEADERSHIP ENDORSEMENTS
-          </div>
-          {ENDORSEMENTS.slice(0, 2).map((e) => (
-            <div
-              key={e.author}
-              className="p-3.5 rounded-xl bg-[#172D4D]/80 border border-[#27446E] space-y-1.5"
-            >
-              <p className="text-[11px] xl:text-xs italic text-[#C5C9D3] leading-snug">
-                “{e.quote}”
-              </p>
-              <div className="text-[10px] font-bold text-[#DFB874]">
-                — {e.author}, {e.role}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </DossierPage>
-  );
-
-  // PAGE 15: Direct Contact & Web3Forms Inquiry
-  const Page15 = (
-    <DossierPage pageNum={15} sectionLabel="08 / DIRECT CONTACT" side="left">
-      <div className="space-y-3.5">
-        <h2 className="text-base xl:text-lg font-extrabold text-[#F4F1EA]">
-          Send a Clinic or Billing Inquiry
-        </h2>
-
-        <div className="grid grid-cols-1 gap-1.5">
-          {[
-            { label: 'EMAIL', val: 'abrjayso114114@gmail.com', key: 'email' },
-            { label: 'WHATSAPP / PH', val: '+63 992 684 4654', key: 'p1' },
-            { label: 'ALT MOBILE', val: '+63 936 810 8850', key: 'p2' },
-          ].map((c) => (
-            <div
-              key={c.key}
-              className="px-3 py-2 rounded-xl bg-[#0B1626] border border-[#27446E] flex items-center justify-between gap-2 text-xs"
-            >
-              <div className="truncate">
-                <span className="text-[9px] font-mono text-[#9AA6B8] mr-2">{c.label}:</span>
-                <span className="font-semibold text-[#F4F1EA]">{c.val}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => copyText(c.val, c.key)}
-                className="px-2 py-0.5 rounded bg-[#172D4D] border border-[#B58A45]/40 text-[10px] text-[#DFB874] cursor-pointer shrink-0"
-              >
-                {copiedField === c.key ? 'Copied!' : 'Copy'}
-              </button>
-            </div>
-          ))}
-        </div>
-
-        {formSent ? (
-          <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-center space-y-2">
-            <CheckCircle2 className="w-6 h-6 text-emerald-400 mx-auto" />
-            <div className="text-xs font-bold text-[#F4F1EA]">Inquiry Sent Successfully!</div>
-            <button
-              type="button"
-              onClick={() => setFormSent(false)}
-              className="px-3 py-1 rounded-lg bg-[#0B1626] text-[10px] text-[#DFB874] border border-[#27446E] cursor-pointer"
-            >
-              Send Another Note
-            </button>
-          </div>
-        ) : (
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const fd = new FormData(e.currentTarget);
-              fd.append('access_key', '2d2daf29-5c01-4439-98ca-3f9d7a3bfc83');
-              fd.append('subject', `New RCM Inquiry — ${fd.get('clinic') || 'New Client'}`);
-              fd.append('from_name', 'Jayson RCM 3D Dossier');
-              try {
-                const res = await fetch('https://api.web3forms.com/submit', {
-                  method: 'POST',
-                  body: fd,
-                });
-                const data = await res.json();
-                if (data.success) setFormSent(true);
-                else alert('Please email abrjayso114114@gmail.com directly.');
-              } catch {
-                alert('Network error. Please email abrjayso114114@gmail.com directly.');
-              }
-            }}
-            className="space-y-2.5"
-          >
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                name="name"
-                required
-                placeholder="Your Name *"
-                className="px-3 py-2 rounded-lg bg-[#0B1626] border border-[#27446E] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#B58A45]"
-              />
-              <input
-                name="clinic"
-                required
-                placeholder="Clinic / Agency *"
-                className="px-3 py-2 rounded-lg bg-[#0B1626] border border-[#27446E] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#B58A45]"
-              />
-            </div>
-            <input
-              name="email"
-              type="email"
-              required
-              placeholder="Work Email *"
-              className="w-full px-3 py-2 rounded-lg bg-[#0B1626] border border-[#27446E] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#B58A45]"
-            />
-            <textarea
-              name="message"
-              rows={3}
-              placeholder="EHR platform, daily volume, or US shift hours..."
-              className="w-full px-3 py-2 rounded-lg bg-[#0B1626] border border-[#27446E] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#B58A45]"
-            />
-            <button
-              type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#B58A45] hover:bg-[#C89B52] text-[#0B1626] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <Send className="w-3.5 h-3.5" />
-              Send Inquiry to Jayson Abrio
-            </button>
-          </form>
-        )}
-      </div>
-    </DossierPage>
-  );
-
-  // PAGE 16: Discovery Call Desk & Executive Sign-Off
-  const Page16 = (
-    <DossierPage pageNum={16} sectionLabel="08 / DISCOVERY CALL DESK" side="right">
-      <div className="flex-1 flex flex-col justify-between space-y-4">
-        <div className="space-y-3">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#172D4D] border border-[#B58A45]/50 text-[10px] font-mono text-[#DFB874]">
-            <Sparkles className="w-3 h-3" />
-            <span>READY TO ONBOARD • EST / PST</span>
-          </div>
-          <h2 className="text-2xl xl:text-3xl font-extrabold text-[#F4F1EA] leading-tight">
-            Let’s Streamline Your Clinic’s Revenue Cycle.
-          </h2>
-          <p className="text-xs xl:text-sm text-[#C5C9D3] leading-relaxed">
-            Book a complimentary 15-minute Zoom discovery call to review your EHR setup, aging AR
-            backlog, or daily cash posting workflow.
-          </p>
-        </div>
-
-        <div className="space-y-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              setModalSent(false);
-              setBookingOpen(true);
-            }}
-            className="w-full py-3.5 px-4 rounded-xl bg-[#B58A45] hover:bg-[#C89B52] text-[#0B1626] font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-lg cursor-pointer"
-          >
-            <Calendar className="w-4 h-4" />
-            <span>Book 15-Min Zoom Discovery Call</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setResumeOpen(true)}
-            className="w-full py-3 px-4 rounded-xl bg-[#172D4D] hover:bg-[#1E3961] border border-[#B58A45]/50 text-[#DFB874] font-bold text-xs inline-flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <Download className="w-4 h-4" />
-            <span>View / Save Executive Resume (PDF)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              goToSpread(0);
-              setMobilePage(0);
-            }}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#0B1626] border border-[#27446E] text-[#9AA6B8] hover:text-[#F4F1EA] text-xs font-mono cursor-pointer"
-          >
-            ↺ Close Dossier Back to Cover
-          </button>
-        </div>
-
-        <div className="p-4 rounded-xl bg-[#0B1626] border border-[#27446E] text-xs text-[#9AA6B8]">
-          <div className="font-bold text-[#F4F1EA]">Jayson Abrio</div>
-          <div>Co-Founder • VeriClaim RCM Partners</div>
-          <div className="font-mono text-[11px] text-[#DFB874] mt-1">
-            abrjayso114114@gmail.com • +63 992 684 4654
-          </div>
-        </div>
-      </div>
-    </DossierPage>
-  );
-
-  // 9 Physical Sheets (Front + Back) for 3D Desktop Book
-  const SHEETS = [
-    { front: FrontCover, back: Page01 }, // Sheet 0
-    { front: Page02, back: Page03 },     // Sheet 1
-    { front: Page04, back: Page05 },     // Sheet 2
-    { front: Page06, back: Page07 },     // Sheet 3
-    { front: Page08, back: Page09 },     // Sheet 4
-    { front: Page10, back: Page11 },     // Sheet 5
-    { front: Page12, back: Page13 },     // Sheet 6
-    { front: Page14, back: Page15 },     // Sheet 7
-    { front: Page16, back: null },       // Sheet 8 (Final Right Page)
-  ];
-
-  const ALL_MOBILE_PAGES = [
-    FrontCover,
-    Page01, Page02, Page03, Page04, Page05, Page06, Page07, Page08,
-    Page09, Page10, Page11, Page12, Page13, Page14, Page15, Page16,
-  ];
+  const activeSpread =
+    currentPage === 0 ? 0 : currentPage >= 17 ? 9 : Math.ceil(currentPage / 2);
 
   return (
     <div
@@ -1403,10 +502,7 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <button
             type="button"
-            onClick={() => {
-              goToSpread(0);
-              setMobilePage(0);
-            }}
+            onClick={() => flipTo(0)}
             className="flex items-center gap-2.5 cursor-pointer"
           >
             <span className="w-8 h-8 rounded-full bg-[#172D4D] border border-[#B58A45] flex items-center justify-center text-xs font-extrabold text-[#DFB874]">
@@ -1420,12 +516,13 @@ export default function App() {
           <div className="hidden md:flex items-center gap-2 text-xs font-mono text-[#9AA6B8]">
             <BookOpen className="w-3.5 h-3.5 text-[#DFB874]" />
             <span>
-              {spread === 0
-                ? 'HARDCOVER CLOSED • CLICK TO OPEN'
-                : `SPREAD ${spread} OF 8 • PAGES ${String(spread * 2 - 1).padStart(
-                    2,
-                    '0'
-                  )}–${String(spread * 2).padStart(2, '0')}`}
+              {activeSpread === 0
+                ? 'HARDCOVER CLOSED • DRAG CORNER OR CLICK TO OPEN'
+                : activeSpread === 9
+                ? 'BACK COVER • CLICK TO REOPEN'
+                : `SPREAD ${activeSpread} OF 8 • PAGES ${String(
+                    activeSpread * 2 - 1
+                  ).padStart(2, '0')}–${String(activeSpread * 2).padStart(2, '0')}`}
             </span>
           </div>
 
@@ -1453,153 +550,948 @@ export default function App() {
       </header>
 
       {/* =====================================================================
-          DESKTOP 3D INTERACTIVE HARDCOVER BOOK (lg and above)
+          3D REALISTIC PAPER-CURL FLIPBOOK (Desktop Spread + Mobile Portrait)
           ===================================================================== */}
-      <main className="hidden lg:flex flex-1 flex-col items-center justify-center py-5 xl:py-7 px-4">
-        <div className="book-scene relative w-full max-w-[1320px] h-[590px] xl:h-[670px] 2xl:h-[710px] flex items-center justify-center">
-          {/* Responsive Book Container — automatically centers closed or open */}
-          <div
-            className={`relative w-[490px] h-[580px] xl:w-[600px] xl:h-[660px] 2xl:w-[640px] 2xl:h-[700px] transition-transform duration-700 ease-out ${
-              spread === 0 ? 'translate-x-0' : 'translate-x-1/2'
-            }`}
+      <main className="flex-1 flex flex-col items-center justify-center py-5 px-3 sm:px-6">
+        <div className="w-full max-w-[1260px] flex items-center justify-center">
+          <HTMLFlipBook
+            ref={bookRef}
+            width={580}
+            height={660}
+            size="stretch"
+            minWidth={315}
+            maxWidth={630}
+            minHeight={540}
+            maxHeight={700}
+            maxShadowOpacity={0.55}
+            showCover={true}
+            mobileScrollSupport={true}
+            usePortrait={true}
+            drawShadow={true}
+            flippingTime={900}
+            onFlip={(e) => setCurrentPage(e.data)}
+            className="shadow-[0_30px_70px_rgba(0,0,0,0.85)]"
           >
-            {/* Subtle Desk Drop Shadow */}
-            <div
-              className={`pointer-events-none absolute -bottom-6 h-10 rounded-full bg-black/70 blur-2xl transition-all duration-700 ${
-                spread === 0 ? 'left-3 right-3' : '-left-[97%] right-3'
-              }`}
-            />
+            {/* 0: FRONT HARDCOVER */}
+            <HardCoverPage>
+              <div className="relative w-full h-full bg-gradient-to-br from-[#132542] via-[#0B1626] to-[#070E1A] border-2 border-[#B58A45]/75 p-7 sm:p-10 flex flex-col justify-between cursor-pointer group overflow-hidden">
+                <div className="absolute inset-y-0 left-0 w-7 bg-gradient-to-r from-black/65 via-[#B58A45]/20 to-transparent border-r border-[#B58A45]/30" />
+                <div className="absolute inset-4 border border-[#B58A45]/35 rounded-xl pointer-events-none" />
 
-            {SHEETS.map((sheet, idx) => {
-              const isFlipped = idx < spread;
-              const isFlippingForward =
-                spread > prevSpread && idx >= prevSpread && idx < spread;
-              const isFlippingBackward =
-                spread < prevSpread && idx >= spread && idx < prevSpread;
+                <div className="relative z-10 pl-4 flex items-center justify-between">
+                  <span className="px-3 py-1 rounded-full bg-[#172D4D] border border-[#B58A45]/50 text-[10px] font-mono uppercase tracking-[0.22em] text-[#DFB874]">
+                    EXECUTIVE PORTFOLIO • 2026 EDITION
+                  </span>
+                  <span className="text-[11px] font-mono text-[#9AA6B8]">16 PAGES</span>
+                </div>
 
-                let zIndex = isFlipped ? idx + 1 : SHEETS.length - idx;
-                let flipDelay = 0;
-  
-                if (isFlippingForward) {
-                  zIndex = 30 + idx;
-                  flipDelay = (idx - prevSpread) * 70;
-                }
-                if (isFlippingBackward) {
-                  zIndex = 30 + (SHEETS.length - idx);
-                  flipDelay = (prevSpread - 1 - idx) * 70;
-                }
-
-              const isFrontInteractive = idx === spread;
-              const isBackInteractive = idx === spread - 1;
-
-              return (
-                <div
-                  key={idx}
-                  style={{ zIndex, transitionDelay: `${flipDelay}ms` }}
-                  className={`book-sheet absolute inset-0 w-full h-full ${
-                    isFlipped ? 'flipped' : ''
-                  }`}
-                >
-                  {/* FRONT FACE (Right Page or Cover) */}
-                  <div
-                    className={`book-face absolute inset-0 w-full h-full shadow-2xl ${
-                      isFrontInteractive ? 'pointer-events-auto' : 'pointer-events-none'
-                    }`}
-                  >
-                    {sheet.front}
+                <div className="relative z-10 pl-4 space-y-5 my-auto">
+                  <div className="w-16 h-16 rounded-2xl bg-[#172D4D] border-2 border-[#B58A45] flex items-center justify-center text-xl font-extrabold text-[#DFB874] shadow-lg">
+                    JA
+                  </div>
+                  <div>
+                    <div className="text-xs font-mono uppercase tracking-[0.25em] text-[#DFB874]">
+                      US HEALTHCARE RCM OPERATIONS
+                    </div>
+                    <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#F4F1EA] mt-2 leading-[1.05]">
+                      Jayson{' '}
+                      <span className="font-serif italic font-normal text-[#DFB874]">Abrio</span>
+                    </h1>
+                    <p className="text-xs sm:text-sm text-[#C5C9D3] mt-3 max-w-md leading-relaxed">
+                      RCM Subject Matter Expert (SME), Claims Team Leader &amp; Medical Virtual
+                      Assistant — 7+ Years US Provider Operations &amp; 90% Commercial Payer
+                      Fluency.
+                    </p>
                   </div>
 
-                  {/* BACK FACE (Left Page when flipped) */}
-                  {sheet.back && (
+                  <div className="grid grid-cols-2 gap-3 max-w-sm pt-2">
+                    <div className="p-3 rounded-xl bg-[#0E1C30]/90 border border-[#27446E]">
+                      <div className="text-lg sm:text-xl font-extrabold text-[#DFB874]">99.2%</div>
+                      <div className="text-[10px] font-mono text-[#9AA6B8]">CLEAN CLAIM RATE</div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-[#0E1C30]/90 border border-[#27446E]">
+                      <div className="text-lg sm:text-xl font-extrabold text-[#F4F1EA]">
+                        Since 2014
+                      </div>
+                      <div className="text-[10px] font-mono text-[#9AA6B8]">12+ YRS BPO TENURE</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="relative z-10 pl-4 flex items-center justify-between pt-4 border-t border-[#27446E]/80">
+                  <span className="text-xs font-mono text-[#9AA6B8]">EST / PST ALIGNED</span>
+                  <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#B58A45] group-hover:bg-[#C89B52] text-[#0B1626] font-bold text-xs transition shadow-lg">
+                    <span>Peel Corner or Click</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </div>
+            </HardCoverPage>
+
+            {/* 1: TABLE OF CONTENTS */}
+            <DossierPage pageNum={1} sectionLabel="TABLE OF CONTENTS" side="left">
+              <div className="flex-1 flex flex-col justify-between space-y-3">
+                <div>
+                  <h2 className="text-2xl font-extrabold text-[#F4F1EA]">
+                    Executive{' '}
+                    <span className="font-serif italic font-normal text-[#DFB874]">Contents</span>
+                  </h2>
+                  <p className="text-xs text-[#9AA6B8] mt-1">
+                    Click any chapter below to flip directly to that spread.
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  {TOC_CHAPTERS.map((ch) => (
+                    <button
+                      key={ch.label}
+                      type="button"
+                      {...stopFlip}
+                      onClick={() => flipTo(ch.pageIndex)}
+                      className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#172D4D]/70 hover:bg-[#172D4D] border border-[#27446E] hover:border-[#B58A45] text-left transition cursor-pointer group"
+                    >
+                      <span className="text-xs sm:text-[13px] font-semibold text-[#F4F1EA] group-hover:text-[#DFB874] transition">
+                        {ch.label}
+                      </span>
+                      <span className="text-[10px] font-mono text-[#DFB874] shrink-0">
+                        P. {ch.pages} →
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    {...stopFlip}
+                    onClick={() => setResumeOpen(true)}
+                    className="py-2.5 px-3 rounded-xl bg-[#0B1626] border border-[#B58A45]/50 hover:border-[#DFB874] text-xs font-semibold text-[#DFB874] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    Resume (PDF)
+                  </button>
+                  <button
+                    type="button"
+                    {...stopFlip}
+                    onClick={() => {
+                      setModalSent(false);
+                      setBookingOpen(true);
+                    }}
+                    className="py-2.5 px-3 rounded-xl bg-[#B58A45] hover:bg-[#C89B52] text-[#0B1626] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Calendar className="w-3.5 h-3.5" />
+                    Book Call
+                  </button>
+                </div>
+              </div>
+            </DossierPage>
+
+            {/* 2: FULL-PAGE EXECUTIVE PORTRAIT & CORE KPIS */}
+            <DossierPage pageNum={2} sectionLabel="01 / EXECUTIVE PROFILE" side="right">
+              <div className="relative flex-1 min-h-[440px] rounded-xl overflow-hidden bg-gradient-to-b from-[#172D4D] via-[#0E1C30] to-[#0B1626] border border-[#27446E] flex flex-col justify-end">
+                <img
+                  src="/Confident Corporate Portrait in Black Suit.png"
+                  alt="Jayson Abrio — Healthcare RCM Operations Specialist & Medical VA"
+                  className="absolute inset-0 w-full h-full object-contain object-top pt-2 mix-blend-lighten opacity-95 pointer-events-none select-none"
+                />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-[#0B1626] via-[#0B1626]/92 to-transparent" />
+
+                <div className="relative z-10 p-4 space-y-3">
+                  <div>
+                    <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#DFB874]">
+                      RCM SME • CLAIMS TEAM LEADER • MEDICAL VA
+                    </div>
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-[#F4F1EA] leading-tight mt-0.5">
+                      Jayson{' '}
+                      <span className="font-serif italic font-normal text-[#DFB874]">Abrio</span>
+                    </h2>
+                    <p className="text-[11px] sm:text-xs text-[#C5C9D3] leading-relaxed mt-1">
+                      BPO veteran since <strong className="text-[#DFB874]">2014</strong> with{' '}
+                      <strong className="text-[#F4F1EA]">7+ years</strong> on the US Healthcare
+                      Provider side—leading{' '}
+                      <strong className="text-[#DFB874]">10 Claims specialists</strong> across 90%
+                      of US commercial payers.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[
+                      { v: '2014', l: 'BPO Start' },
+                      { v: '7+ Yrs', l: 'US RCM' },
+                      { v: '10', l: 'Team Led' },
+                      { v: '90%', l: 'US Payers' },
+                    ].map((k) => (
+                      <div
+                        key={k.l}
+                        className="p-2 rounded-lg bg-[#172D4D]/90 border border-[#B58A45]/40 text-center"
+                      >
+                        <div className="text-xs font-extrabold text-[#DFB874]">{k.v}</div>
+                        <div className="text-[9px] font-mono text-[#C5C9D3]">{k.l}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap gap-1">
+                    {['Availity', 'UHC', 'Evernorth', 'BCBS CA', 'Zelis', 'Optum Pay', 'Stripe VCC'].map(
+                      (p) => (
+                        <span
+                          key={p}
+                          className="px-2 py-0.5 rounded bg-[#0B1626]/90 border border-[#27446E] text-[9px] font-mono text-[#DFB874]"
+                        >
+                          {p}
+                        </span>
+                      )
+                    )}
+                  </div>
+                </div>
+              </div>
+            </DossierPage>
+
+            {/* 3: LOB 01 CLAIMS */}
+            <DossierPage pageNum={3} sectionLabel="02 / HEALTHCARE LOB 01" side="left">
+              {(() => {
+                const lob = HEALTHCARE_LOBS[0];
+                return (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2.5 py-0.5 rounded bg-[#B58A45] text-[#0B1626] text-[10px] font-mono font-extrabold">
+                        {lob.code}
+                      </span>
+                      <span className="text-xs font-mono font-bold text-[#DFB874]">
+                        {lob.metric}
+                      </span>
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-extrabold text-[#F4F1EA]">{lob.title}</h2>
+                      <p className="text-[11px] font-mono text-[#9AA6B8] mt-1">{lob.tagline}</p>
+                    </div>
+                    <p className="text-xs sm:text-[13px] text-[#C5C9D3] leading-relaxed">
+                      {lob.summary}
+                    </p>
+                    <div className="space-y-2 pt-1">
+                      <div className="text-[10px] font-mono uppercase tracking-wider text-[#DFB874]">
+                        KEY OPERATIONAL DELIVERABLES
+                      </div>
+                      {lob.deliverables.map((d, i) => (
+                        <div key={i} className="flex items-start gap-2 text-xs text-[#F4F1EA]/90">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#DFB874] shrink-0 mt-0.5" />
+                          <span>{d}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#27446E]">
+                      {lob.portals.map((p) => (
+                        <span
+                          key={p}
+                          className="px-2.5 py-0.5 rounded bg-[#0B1626] border border-[#27446E] text-[10px] font-mono text-[#C5C9D3]"
+                        >
+                          {p}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+            </DossierPage>
+
+            {/* 4: LOB 02 & 03 ELIGIBILITY + PRIOR AUTHS */}
+            <DossierPage pageNum={4} sectionLabel="02 / HEALTHCARE LOB 02 & 03" side="right">
+              <div className="space-y-4">
+                {[HEALTHCARE_LOBS[1], HEALTHCARE_LOBS[2]].map((lob) => (
+                  <div
+                    key={lob.id}
+                    className="p-4 rounded-xl bg-[#172D4D]/85 border border-[#27446E] space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2 py-0.5 rounded bg-[#0B1626] border border-[#B58A45]/50 text-[10px] font-mono text-[#DFB874]">
+                        {lob.code}
+                      </span>
+                      <span className="text-[11px] font-mono font-bold text-[#DFB874]">
+                        {lob.metric}
+                      </span>
+                    </div>
+                    <h3 className="text-sm font-extrabold text-[#F4F1EA]">{lob.title}</h3>
+                    <ul className="space-y-1.5">
+                      {lob.deliverables.slice(0, 3).map((d, i) => (
+                        <li key={i} className="flex items-start gap-2 text-[11px] text-[#C5C9D3]">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#DFB874] shrink-0 mt-0.5" />
+                          <span>{d}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </DossierPage>
+
+            {/* 5: LOB 04 CASH POSTING */}
+            <DossierPage pageNum={5} sectionLabel="03 / HEALTHCARE LOB 04" side="left">
+              {(() => {
+                const lob = HEALTHCARE_LOBS[3];
+                return (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2.5 py-0.5 rounded bg-[#B58A45] text-[#0B1626] text-[10px] font-mono font-extrabold">
+                        {lob.code}
+                      </span>
+                      <span className="text-xs font-mono font-bold text-[#DFB874]">
+                        {lob.metric}
+                      </span>
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-extrabold text-[#F4F1EA]">{lob.title}</h2>
+                      <p className="text-[11px] font-mono text-[#9AA6B8] mt-1">{lob.tagline}</p>
+                    </div>
+                    <p className="text-xs sm:text-[13px] text-[#C5C9D3] leading-relaxed">
+                      {lob.summary}
+                    </p>
+                    <div className="space-y-2 pt-1">
+                      {lob.deliverables.map((d, i) => (
+                        <div key={i} className="flex items-start gap-2 text-xs text-[#F4F1EA]/90">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#DFB874] shrink-0 mt-0.5" />
+                          <span>{d}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#27446E]">
+                      {lob.portals.map((p) => (
+                        <span
+                          key={p}
+                          className="px-2.5 py-0.5 rounded bg-[#0B1626] border border-[#27446E] text-[10px] font-mono text-[#DFB874]"
+                        >
+                          {p}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+            </DossierPage>
+
+            {/* 6: LOB 05 STRIPE VCC */}
+            <DossierPage pageNum={6} sectionLabel="03 / HEALTHCARE LOB 05" side="right">
+              {(() => {
+                const lob = HEALTHCARE_LOBS[4];
+                return (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2.5 py-0.5 rounded bg-[#B58A45] text-[#0B1626] text-[10px] font-mono font-extrabold">
+                        {lob.code}
+                      </span>
+                      <span className="text-xs font-mono font-bold text-[#DFB874]">
+                        {lob.metric}
+                      </span>
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-extrabold text-[#F4F1EA]">{lob.title}</h2>
+                      <p className="text-[11px] font-mono text-[#9AA6B8] mt-1">{lob.tagline}</p>
+                    </div>
+                    <p className="text-xs sm:text-[13px] text-[#C5C9D3] leading-relaxed">
+                      {lob.summary}
+                    </p>
+                    <div className="space-y-2 pt-1">
+                      {lob.deliverables.map((d, i) => (
+                        <div key={i} className="flex items-start gap-2 text-xs text-[#F4F1EA]/90">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#DFB874] shrink-0 mt-0.5" />
+                          <span>{d}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#27446E]">
+                      {lob.portals.map((p) => (
+                        <span
+                          key={p}
+                          className="px-2.5 py-0.5 rounded bg-[#0B1626] border border-[#27446E] text-[10px] font-mono text-[#DFB874]"
+                        >
+                          {p}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+            </DossierPage>
+
+            {/* 7: QUANTIFIED CASE STUDIES */}
+            <DossierPage pageNum={7} sectionLabel="04 / PROVEN REVENUE IMPACT" side="left">
+              <div className="space-y-3">
+                <h2 className="text-lg font-extrabold text-[#F4F1EA]">
+                  Quantified RCM Benchmarks &amp; Wins
+                </h2>
+                <div className="grid grid-cols-1 gap-2.5">
+                  {CASE_STUDIES.map((cs) => (
                     <div
-                      className={`book-face book-face-back absolute inset-0 w-full h-full shadow-2xl ${
-                        isBackInteractive ? 'pointer-events-auto' : 'pointer-events-none'
+                      key={cs.title}
+                      className="p-3 rounded-xl bg-[#172D4D]/85 border border-[#27446E] space-y-1"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[9px] font-mono text-[#9AA6B8]">{cs.tag}</span>
+                        <span className="text-base font-extrabold text-[#DFB874] flex items-center gap-1">
+                          <TrendingUp className="w-3.5 h-3.5" />
+                          {cs.metric}
+                        </span>
+                      </div>
+                      <div className="text-xs font-bold text-[#F4F1EA]">{cs.title}</div>
+                      <p className="text-[11px] text-[#C5C9D3] leading-snug">{cs.detail}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </DossierPage>
+
+            {/* 8: EHR, CODING & HIPAA STACK */}
+            <DossierPage pageNum={8} sectionLabel="04 / INFRASTRUCTURE STACK" side="right">
+              <div className="space-y-3.5">
+                <h2 className="text-lg font-extrabold text-[#F4F1EA]">
+                  EHR, Coding &amp; HIPAA Security Stack
+                </h2>
+                {SYSTEMS_MATRIX.map((group) => {
+                  const Icon = group.icon;
+                  return (
+                    <div
+                      key={group.category}
+                      className="p-3.5 rounded-xl bg-[#172D4D]/80 border border-[#27446E] space-y-2"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Icon className="w-4 h-4 text-[#DFB874]" />
+                        <h3 className="text-xs font-bold text-[#F4F1EA]">{group.category}</h3>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {group.items.map((item) => (
+                          <span
+                            key={item}
+                            className="px-2 py-0.5 rounded bg-[#0B1626] border border-[#27446E] text-[10px] font-mono text-[#C5C9D3]"
+                          >
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </DossierPage>
+
+            {/* 9: 2014–PRESENT CAREER TIMELINE */}
+            <DossierPage pageNum={9} sectionLabel="05 / LEADERSHIP PEDIGREE" side="left">
+              <div className="space-y-4">
+                <h2 className="text-lg font-extrabold text-[#F4F1EA]">
+                  12+ Years in BPO. 7+ Years in US Healthcare RCM.
+                </h2>
+                <div className="space-y-4 border-l-2 border-[#B58A45]/50 pl-4 ml-1.5">
+                  <div className="relative">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#DFB874] absolute -left-[22px] top-1" />
+                    <div className="text-[10px] font-mono text-[#DFB874]">
+                      LEADERSHIP • RCM SME &amp; CLAIMS TEAM LEADER
+                    </div>
+                    <h3 className="text-sm font-bold text-[#F4F1EA] mt-0.5">
+                      Leading 10 Claims Specialists &amp; Escalations
+                    </h3>
+                    <p className="text-xs text-[#C5C9D3] mt-1 leading-relaxed">
+                      Supervised daily production queues, coached 10 Claims experts on US
+                      commercial payer rules, resolved high-dollar escalations, authored SOP
+                      playbooks, and maintained 99%+ QA accuracy.
+                    </p>
+                  </div>
+                  <div className="relative">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#B58A45] absolute -left-[22px] top-1" />
+                    <div className="text-[10px] font-mono text-[#DFB874]">
+                      7+ YEARS • US HEALTHCARE PROVIDER OPERATIONS
+                    </div>
+                    <h3 className="text-sm font-bold text-[#F4F1EA] mt-0.5">
+                      End-to-End Revenue Cycle Mastery (90% Payers)
+                    </h3>
+                    <p className="text-xs text-[#C5C9D3] mt-1 leading-relaxed">
+                      Hands-on execution across Eligibility, Prior Auths, Claims Submission, Denial
+                      Appeals, EOB/ERA/EDI 835 Cash Posting, and Multi-Payer Virtual Card
+                      reconciliation on Stripe.
+                    </p>
+                  </div>
+                  <div className="relative">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#27446E] absolute -left-[22px] top-1" />
+                    <div className="text-[10px] font-mono text-[#9AA6B8]">
+                      2014 – PRESENT • BPO INDUSTRY FOUNDATION
+                    </div>
+                    <h3 className="text-sm font-bold text-[#F4F1EA] mt-0.5">
+                      Multi-Account Operations &amp; US Client Alignment
+                    </h3>
+                    <p className="text-xs text-[#C5C9D3] mt-1 leading-relaxed">
+                      Over a decade of US-shift operational reliability, KPI reporting, and
+                      cross-functional teamwork supporting American clinics and billing groups.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </DossierPage>
+
+            {/* 10: OPERATIONAL TOOLKIT */}
+            <DossierPage pageNum={10} sectionLabel="05 / OPERATIONAL TOOLKIT" side="right">
+              <div className="space-y-4">
+                <h2 className="text-lg font-extrabold text-[#F4F1EA]">
+                  All Your RCM &amp; Medical VA Needs
+                </h2>
+                <div className="flex flex-wrap gap-1.5">
+                  {SKILL_PILLS.map((skill, idx) => (
+                    <span
+                      key={skill}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium border ${
+                        idx % 3 === 0
+                          ? 'bg-[#B58A45]/20 border-[#B58A45]/60 text-[#DFB874]'
+                          : 'bg-[#172D4D] border-[#27446E] text-[#F4F1EA]'
                       }`}
                     >
-                      {sheet.back}
-                    </div>
-                  )}
+                      {skill}
+                    </span>
+                  ))}
                 </div>
-              );
-            })}
-          </div>
+
+                <div className="space-y-2.5 pt-2">
+                  <div className="p-3.5 rounded-xl bg-[#0B1626] border border-[#27446E]">
+                    <div className="text-[10px] font-mono text-[#DFB874] mb-1">
+                      ELIGIBILITY, AUTH &amp; CLAIMS PORTALS
+                    </div>
+                    <p className="text-xs text-[#C5C9D3] leading-relaxed">
+                      Availity • UnitedHealthcare (UHC) • Evernorth • Blue Shield / BCBS of
+                      California • NaviNet • Multi-Payer Commercial Portals
+                    </p>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-[#0B1626] border border-[#27446E]">
+                    <div className="text-[10px] font-mono text-[#DFB874] mb-1">
+                      CASH POSTING, ERA &amp; VCC PLATFORMS
+                    </div>
+                    <p className="text-xs text-[#C5C9D3] leading-relaxed">
+                      Zelis • Payspan • Optum Pay • Stripe Virtual Cards • UHC Portal • Echo Health
+                      Provider Portal • InstaMed • EDI 835 / EOB
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </DossierPage>
+
+            {/* 11: LIVE WORKFLOW LAB PART 1 */}
+            <DossierPage pageNum={11} sectionLabel="06 / LIVE WORKFLOW LAB (1/2)" side="left">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-base font-extrabold text-[#F4F1EA]">
+                    Remittance &amp; Stripe VCC Ledger
+                  </h2>
+                  <span className="text-[10px] font-mono text-emerald-400">Variance: $0.00</span>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5" {...stopFlip}>
+                  {[
+                    { id: 'ALL', label: 'All (4)' },
+                    { id: 'EDI 835', label: 'EDI 835' },
+                    { id: 'Virtual Card', label: 'Stripe VCC' },
+                    { id: 'Manual EOB', label: 'Manual EOB' },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setRemitFilter(tab.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-mono transition cursor-pointer ${
+                        remitFilter === tab.id
+                          ? 'bg-[#B58A45] text-[#0B1626] font-bold'
+                          : 'bg-[#172D4D] text-[#C5C9D3] border border-[#27446E]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="space-y-2">
+                  {filteredBatches.map((row) => (
+                    <div
+                      key={row.id}
+                      className="p-2.5 rounded-xl bg-[#0B1626] border border-[#27446E] text-xs space-y-1"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono font-bold text-[#DFB874]">{row.id}</span>
+                        <span className="px-2 py-0.5 rounded-full text-[9px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                          {row.status}
+                        </span>
+                      </div>
+                      <div className="font-semibold text-[#F4F1EA]">{row.payer}</div>
+                      <div className="flex items-center justify-between text-[10px] font-mono text-[#9AA6B8]">
+                        <span>
+                          Paid: <strong className="text-[#F4F1EA]">{row.paid}</strong>
+                        </span>
+                        <span>{row.adj}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </DossierPage>
+
+            {/* 12: LIVE WORKFLOW LAB PART 2 */}
+            <DossierPage pageNum={12} sectionLabel="06 / LIVE WORKFLOW LAB (2/2)" side="right">
+              <div className="space-y-3">
+                <h2 className="text-base font-extrabold text-[#F4F1EA]">
+                  CARC Denial Resolution Engine
+                </h2>
+                <div className="grid grid-cols-2 gap-1.5" {...stopFlip}>
+                  {DENIAL_CODES.map((item) => (
+                    <button
+                      key={item.code}
+                      type="button"
+                      onClick={() => setSelectedDenial(item)}
+                      className={`p-2 rounded-xl border text-left transition cursor-pointer ${
+                        selectedDenial.code === item.code
+                          ? 'bg-[#172D4D] border-[#B58A45]'
+                          : 'bg-[#0B1626] border-[#27446E] hover:border-[#B58A45]/50'
+                      }`}
+                    >
+                      <div className="font-mono text-xs font-bold text-[#DFB874]">{item.code}</div>
+                      <div className="text-[10px] text-[#C5C9D3] truncate">{item.label}</div>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-[#172D4D]/90 border border-[#B58A45]/50 space-y-2.5">
+                  <div className="text-xs font-bold text-[#F4F1EA]">
+                    {selectedDenial.code} — {selectedDenial.label}
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-[#0B1626] border border-[#27446E]">
+                    <div className="text-[9px] font-mono uppercase text-[#9AA6B8]">
+                      ROOT-CAUSE DIAGNOSIS
+                    </div>
+                    <p className="text-[11px] text-[#C5C9D3] mt-1 leading-relaxed">
+                      {selectedDenial.rootCause}
+                    </p>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-[#B58A45]/15 border border-[#B58A45]/40">
+                    <div className="text-[9px] font-mono uppercase text-[#DFB874]">
+                      SME REBILLING &amp; APPEAL PROTOCOL
+                    </div>
+                    <p className="text-[11px] text-[#F4F1EA] mt-1 leading-relaxed">
+                      {selectedDenial.resolution}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </DossierPage>
+
+            {/* 13: ENGAGEMENT MODELS */}
+            <DossierPage pageNum={13} sectionLabel="07 / PARTNERSHIP OPTIONS" side="left">
+              <div className="space-y-3">
+                <h2 className="text-lg font-extrabold text-[#F4F1EA]">
+                  Flexible VA &amp; RCM Engagement Models
+                </h2>
+                {ENGAGEMENT_MODELS.map((m) => (
+                  <div
+                    key={m.title}
+                    className="p-3.5 rounded-xl bg-[#172D4D]/85 border border-[#27446E] space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[9px] font-mono text-[#DFB874] font-bold">
+                        {m.badge}
+                      </span>
+                      <span className="text-[9px] font-mono text-[#9AA6B8]">{m.schedule}</span>
+                    </div>
+                    <div className="text-xs font-bold text-[#F4F1EA]">{m.title}</div>
+                    <p className="text-[11px] text-[#C5C9D3] leading-snug">{m.description}</p>
+                  </div>
+                ))}
+              </div>
+            </DossierPage>
+
+            {/* 14: SME ADVANTAGE & ENDORSEMENTS */}
+            <DossierPage pageNum={14} sectionLabel="07 / THE SME ADVANTAGE" side="right">
+              <div className="space-y-3.5">
+                <h2 className="text-base font-extrabold text-[#F4F1EA]">
+                  RCM Team Leader vs. Generic VA
+                </h2>
+                <div className="rounded-xl bg-[#0B1626] border border-[#27446E] divide-y divide-[#27446E] text-[11px]">
+                  {[
+                    ['US Payers', '90% commercial fluency (Availity, UHC, Evernorth, BCBS)'],
+                    ['Cash / VCC', 'EDI 835, Zelis, Payspan, Optum Pay & Stripe VCC'],
+                    ['Leadership', 'Managed 10 Claims experts, SOPs & daily QA audits'],
+                    ['HIPAA', 'Strict zero-leak PHI handling & BAA-ready compliance'],
+                  ].map(([area, val]) => (
+                    <div key={area} className="p-2.5 flex items-start gap-2">
+                      <span className="font-mono text-[#DFB874] font-bold w-20 shrink-0">
+                        {area}
+                      </span>
+                      <span className="text-[#C5C9D3]">{val}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-2">
+                  <div className="text-[10px] font-mono uppercase text-[#DFB874]">
+                    LEADERSHIP ENDORSEMENTS
+                  </div>
+                  {ENDORSEMENTS.map((e) => (
+                    <div
+                      key={e.author}
+                      className="p-3 rounded-xl bg-[#172D4D]/80 border border-[#27446E] space-y-1.5"
+                    >
+                      <p className="text-[11px] italic text-[#C5C9D3] leading-snug">“{e.quote}”</p>
+                      <div className="text-[10px] font-bold text-[#DFB874]">
+                        — {e.author}, {e.role}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </DossierPage>
+
+            {/* 15: DIRECT CONTACT & INQUIRY FORM */}
+            <DossierPage pageNum={15} sectionLabel="08 / DIRECT CONTACT" side="left">
+              <div className="space-y-3">
+                <h2 className="text-base font-extrabold text-[#F4F1EA]">
+                  Send a Clinic or Billing Inquiry
+                </h2>
+
+                <div className="grid grid-cols-1 gap-1.5" {...stopFlip}>
+                  {[
+                    { label: 'EMAIL', val: 'abrjayso114114@gmail.com', key: 'email' },
+                    { label: 'WHATSAPP / PH', val: '+63 992 684 4654', key: 'p1' },
+                    { label: 'ALT MOBILE', val: '+63 936 810 8850', key: 'p2' },
+                  ].map((c) => (
+                    <div
+                      key={c.key}
+                      className="px-3 py-2 rounded-xl bg-[#0B1626] border border-[#27446E] flex items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="truncate">
+                        <span className="text-[9px] font-mono text-[#9AA6B8] mr-2">
+                          {c.label}:
+                        </span>
+                        <span className="font-semibold text-[#F4F1EA]">{c.val}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => copyText(c.val, c.key)}
+                        className="px-2 py-0.5 rounded bg-[#172D4D] border border-[#B58A45]/40 text-[10px] text-[#DFB874] cursor-pointer shrink-0"
+                      >
+                        {copiedField === c.key ? 'Copied!' : 'Copy'}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                {formSent ? (
+                  <div
+                    {...stopFlip}
+                    className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-center space-y-2"
+                  >
+                    <CheckCircle2 className="w-6 h-6 text-emerald-400 mx-auto" />
+                    <div className="text-xs font-bold text-[#F4F1EA]">
+                      Inquiry Sent Successfully!
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setFormSent(false)}
+                      className="px-3 py-1 rounded-lg bg-[#0B1626] text-[10px] text-[#DFB874] border border-[#27446E] cursor-pointer"
+                    >
+                      Send Another Note
+                    </button>
+                  </div>
+                ) : (
+                  <form
+                    {...stopFlip}
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const fd = new FormData(e.currentTarget);
+                      fd.append('access_key', '2d2daf29-5c01-4439-98ca-3f9d7a3bfc83');
+                      fd.append('subject', `New RCM Inquiry — ${fd.get('clinic') || 'New Client'}`);
+                      fd.append('from_name', 'Jayson RCM 3D Dossier');
+                      try {
+                        const res = await fetch('https://api.web3forms.com/submit', {
+                          method: 'POST',
+                          body: fd,
+                        });
+                        const data = await res.json();
+                        if (data.success) setFormSent(true);
+                        else alert('Please email abrjayso114114@gmail.com directly.');
+                      } catch {
+                        alert('Network error. Please email abrjayso114114@gmail.com directly.');
+                      }
+                    }}
+                    className="space-y-2"
+                  >
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        name="name"
+                        required
+                        placeholder="Your Name *"
+                        className="px-3 py-2 rounded-lg bg-[#0B1626] border border-[#27446E] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#B58A45]"
+                      />
+                      <input
+                        name="clinic"
+                        required
+                        placeholder="Clinic / Agency *"
+                        className="px-3 py-2 rounded-lg bg-[#0B1626] border border-[#27446E] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#B58A45]"
+                      />
+                    </div>
+                    <input
+                      name="email"
+                      type="email"
+                      required
+                      placeholder="Work Email *"
+                      className="w-full px-3 py-2 rounded-lg bg-[#0B1626] border border-[#27446E] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#B58A45]"
+                    />
+                    <textarea
+                      name="message"
+                      rows={3}
+                      placeholder="EHR platform, daily volume, or US shift hours..."
+                      className="w-full px-3 py-2 rounded-lg bg-[#0B1626] border border-[#27446E] text-xs text-[#F4F1EA] focus:outline-none focus:border-[#B58A45]"
+                    />
+                    <button
+                      type="submit"
+                      className="w-full py-2.5 rounded-xl bg-[#B58A45] hover:bg-[#C89B52] text-[#0B1626] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      Send Inquiry to Jayson Abrio
+                    </button>
+                  </form>
+                )}
+              </div>
+            </DossierPage>
+
+            {/* 16: DISCOVERY CALL DESK */}
+            <DossierPage pageNum={16} sectionLabel="08 / DISCOVERY CALL DESK" side="right">
+              <div className="flex-1 flex flex-col justify-between space-y-4">
+                <div className="space-y-3">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#172D4D] border border-[#B58A45]/50 text-[10px] font-mono text-[#DFB874]">
+                    <Sparkles className="w-3 h-3" />
+                    <span>READY TO ONBOARD • EST / PST</span>
+                  </div>
+                  <h2 className="text-2xl font-extrabold text-[#F4F1EA] leading-tight">
+                    Let’s Streamline Your Clinic’s Revenue Cycle.
+                  </h2>
+                  <p className="text-xs text-[#C5C9D3] leading-relaxed">
+                    Book a complimentary 15-minute Zoom discovery call to review your EHR setup,
+                    aging AR backlog, or daily cash posting workflow.
+                  </p>
+                </div>
+
+                <div className="space-y-2.5" {...stopFlip}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModalSent(false);
+                      setBookingOpen(true);
+                    }}
+                    className="w-full py-3.5 px-4 rounded-xl bg-[#B58A45] hover:bg-[#C89B52] text-[#0B1626] font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-lg cursor-pointer"
+                  >
+                    <Calendar className="w-4 h-4" />
+                    <span>Book 15-Min Zoom Discovery Call</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setResumeOpen(true)}
+                    className="w-full py-3 px-4 rounded-xl bg-[#172D4D] hover:bg-[#1E3961] border border-[#B58A45]/50 text-[#DFB874] font-bold text-xs inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>View / Save Executive Resume (PDF)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => flipTo(0)}
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#0B1626] border border-[#27446E] text-[#9AA6B8] hover:text-[#F4F1EA] text-xs font-mono cursor-pointer"
+                  >
+                    ↺ Close Dossier Back to Cover
+                  </button>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-[#0B1626] border border-[#27446E] text-xs text-[#9AA6B8]">
+                  <div className="font-bold text-[#F4F1EA]">Jayson Abrio</div>
+                  <div>Co-Founder • VeriClaim RCM Partners</div>
+                  <div className="font-mono text-[10px] text-[#DFB874] mt-1">
+                    abrjayso114114@gmail.com • +63 992 684 4654
+                  </div>
+                </div>
+              </div>
+            </DossierPage>
+
+            {/* 17: BACK HARDCOVER */}
+            <HardCoverPage>
+              <div className="relative w-full h-full bg-gradient-to-bl from-[#132542] via-[#0B1626] to-[#070E1A] border-2 border-[#B58A45]/75 p-10 flex flex-col items-center justify-center text-center space-y-5 cursor-pointer">
+                <div className="absolute inset-4 border border-[#B58A45]/35 rounded-xl pointer-events-none" />
+                <div className="w-16 h-16 rounded-2xl bg-[#172D4D] border-2 border-[#B58A45] flex items-center justify-center text-xl font-extrabold text-[#DFB874] shadow-lg">
+                  JA
+                </div>
+                <div className="space-y-1">
+                  <div className="text-xs font-mono uppercase tracking-[0.25em] text-[#DFB874]">
+                    VERICLAIM RCM PARTNERS
+                  </div>
+                  <div className="text-lg font-extrabold text-[#F4F1EA]">Jayson Abrio</div>
+                  <div className="text-xs text-[#9AA6B8]">
+                    US Healthcare Revenue Cycle Operations • HIPAA &amp; BAA Compliant
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  {...stopFlip}
+                  onClick={() => flipTo(0)}
+                  className="px-5 py-2 rounded-full bg-[#B58A45] hover:bg-[#C89B52] text-[#0B1626] font-bold text-xs cursor-pointer"
+                >
+                  ↺ Return to Front Cover
+                </button>
+              </div>
+            </HardCoverPage>
+          </HTMLFlipBook>
         </div>
 
-        {/* DESKTOP BOTTOM CONTROLS & CHAPTER BAR */}
-        <div className="mt-6 flex items-center gap-4">
+        {/* BOTTOM NAVIGATION & CHAPTER BAR */}
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
-            disabled={spread === 0}
-            onClick={() => goToSpread(spread - 1)}
+            disabled={currentPage === 0}
+            onClick={flipPrev}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#172D4D] border border-[#27446E] hover:border-[#B58A45] disabled:opacity-35 text-xs font-semibold text-[#F4F1EA] cursor-pointer disabled:cursor-not-allowed"
           >
             <ChevronLeft className="w-4 h-4 text-[#DFB874]" />
             Prev Page
           </button>
 
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0E1C30] border border-[#27446E]">
-            {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+          <div className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#0E1C30] border border-[#27446E]">
+            {[
+              { label: 'Cover', idx: 0, sp: 0 },
+              { label: '1-2', idx: 1, sp: 1 },
+              { label: '3-4', idx: 3, sp: 2 },
+              { label: '5-6', idx: 5, sp: 3 },
+              { label: '7-8', idx: 7, sp: 4 },
+              { label: '9-10', idx: 9, sp: 5 },
+              { label: '11-12', idx: 11, sp: 6 },
+              { label: '13-14', idx: 13, sp: 7 },
+              { label: '15-16', idx: 15, sp: 8 },
+            ].map((item) => (
               <button
-                key={n}
+                key={item.label}
                 type="button"
-                onClick={() => goToSpread(n)}
+                onClick={() => flipTo(item.idx)}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-mono transition cursor-pointer ${
-                  spread === n
+                  activeSpread === item.sp
                     ? 'bg-[#B58A45] text-[#0B1626] font-bold'
                     : 'text-[#9AA6B8] hover:text-[#F4F1EA]'
                 }`}
               >
-                {n === 0 ? 'Cover' : `${n * 2 - 1}-${n * 2}`}
+                {item.label}
               </button>
             ))}
           </div>
 
           <button
             type="button"
-            disabled={spread === 8}
-            onClick={() => goToSpread(spread + 1)}
+            disabled={currentPage >= 17}
+            onClick={flipNext}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#B58A45] hover:bg-[#C89B52] disabled:opacity-35 text-xs font-bold text-[#0B1626] cursor-pointer disabled:cursor-not-allowed"
           >
             Next Page
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
-        <p className="text-[11px] font-mono text-[#9AA6B8]/80 mt-2">
-          Tip: Use Left / Right Arrow keys or click the Table of Contents to jump spreads.
+
+        <p className="text-[11px] font-mono text-[#9AA6B8]/80 mt-2 text-center">
+          Tip: Drag any page corner to peel it naturally, or use Left / Right Arrow keys.
         </p>
-      </main>
-
-      {/* =====================================================================
-          MOBILE & TABLET SINGLE-PAGE READER (< lg)
-          ===================================================================== */}
-      <main className="lg:hidden flex-1 flex flex-col items-center justify-center p-4">
-        <div className="w-full max-w-md h-[620px] shadow-2xl rounded-2xl overflow-hidden">
-          {ALL_MOBILE_PAGES[mobilePage]}
-        </div>
-
-        <div className="mt-5 w-full max-w-md flex items-center justify-between gap-3">
-          <button
-            type="button"
-            disabled={mobilePage === 0}
-            onClick={() => setMobilePage((p) => Math.max(0, p - 1))}
-            className="px-4 py-2.5 rounded-xl bg-[#172D4D] border border-[#27446E] disabled:opacity-35 text-xs font-semibold text-[#F4F1EA] inline-flex items-center gap-1"
-          >
-            <ChevronLeft className="w-4 h-4 text-[#DFB874]" />
-            Prev
-          </button>
-          <span className="text-xs font-mono text-[#DFB874]">
-            {mobilePage === 0 ? 'Cover' : `Page ${mobilePage} / 16`}
-          </span>
-          <button
-            type="button"
-            disabled={mobilePage === 16}
-            onClick={() => setMobilePage((p) => Math.min(16, p + 1))}
-            className="px-4 py-2.5 rounded-xl bg-[#B58A45] disabled:opacity-35 text-xs font-bold text-[#0B1626] inline-flex items-center gap-1"
-          >
-            Next
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
       </main>
 
       {/* =====================================================================
@@ -1745,7 +1637,9 @@ export default function App() {
                     onChange={(e) => setBookingTopic(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B1626] border border-[#27446E] text-sm text-[#F4F1EA] focus:outline-none focus:border-[#B58A45]"
                   >
-                    <option value="Claims & Denial Management">Claims &amp; Denial Management</option>
+                    <option value="Claims & Denial Management">
+                      Claims &amp; Denial Management
+                    </option>
                     <option value="Eligibility & Prior Authorizations">
                       Eligibility &amp; Prior Authorizations
                     </option>
