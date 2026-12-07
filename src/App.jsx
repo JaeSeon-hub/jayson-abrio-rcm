@@ -467,9 +467,7 @@ const DossierPage = forwardRef(
         {children}
       </div>
 
-      <div className="flex-1 overflow-y-auto page-scroll pr-1.5 relative z-10 flex flex-col">
-        {children}
-      </div>
+
 
       <div className="relative z-10 flex items-center justify-between pt-2.5 mt-3 border-t border-[#27446E]/70 text-[10px] font-mono text-[#9AA6B8] shrink-0">
         <span>HIPAA &amp; BAA COMPLIANT</span>
