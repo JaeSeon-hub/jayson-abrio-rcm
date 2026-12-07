@@ -463,6 +463,9 @@ const DossierPage = forwardRef(
         <span className="text-[#DFB874]">{sectionLabel}</span>
         <span>JAYSON ABRIO • RCM DOSSIER</span>
       </div>
+      <div className="dossier-readable flex-1 overflow-y-auto page-scroll pr-1.5 relative z-10 flex flex-col">
+        {children}
+      </div>
 
       <div className="flex-1 overflow-y-auto page-scroll pr-1.5 relative z-10 flex flex-col">
         {children}
@@ -1391,18 +1394,18 @@ export default function App() {
           />
 
           <main className="relative z-10 flex-1 flex flex-col items-center justify-center py-5 px-3 sm:px-6">
-            <div
-              className={`w-full max-w-[1260px] flex items-center justify-center transition-transform duration-700 ease-out ${coverCenterClass}`}
+          <div
+              className={`w-full max-w-[1360px] flex items-center justify-center transition-transform duration-700 ease-out ${coverCenterClass}`}
             >
               <HTMLFlipBook
                 ref={bookRef}
-                width={580}
-                height={660}
+                width={620}
+                height={700}
                 size="stretch"
                 minWidth={315}
-                maxWidth={630}
+                maxWidth={680}
                 minHeight={540}
-                maxHeight={700}
+                maxHeight={760}
                 maxShadowOpacity={0.55}
                 showCover={true}
                 mobileScrollSupport={true}
